@@ -1,7 +1,10 @@
 /** High-DPI + trim helpers for crisp signature PNGs. */
 
 const EXPORT_PIXEL_RATIO = () =>
-  Math.max(2, Math.min(4, Math.ceil((typeof window !== "undefined" ? window.devicePixelRatio : 1) || 1) * 2));
+  Math.max(
+    2,
+    Math.min(4, Math.ceil((typeof window !== "undefined" ? window.devicePixelRatio : 1) || 1) * 2)
+  );
 
 export function getSignaturePixelRatio(): number {
   return EXPORT_PIXEL_RATIO();

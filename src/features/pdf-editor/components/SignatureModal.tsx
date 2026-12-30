@@ -33,11 +33,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
 
 interface SignatureModalProps {
-  onConfirm: (payload: {
-    dataUrl: string;
-    type: "draw" | "text";
-    aspectRatio: number;
-  }) => void;
+  onConfirm: (payload: { dataUrl: string; type: "draw" | "text"; aspectRatio: number }) => void;
   trigger?: React.ReactNode;
 }
 
@@ -131,9 +127,7 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
     if (!open || activeTab !== "type") return;
     const loads = SIGNATURE_FONTS.map((font) => {
       const style = font.fontStyle ?? "normal";
-      return document.fonts
-        .load(`${style} 400 48px ${font.family}`)
-        .catch(() => undefined);
+      return document.fonts.load(`${style} 400 48px ${font.family}`).catch(() => undefined);
     });
     void Promise.all(loads);
   }, [open, activeTab]);
@@ -199,8 +193,7 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
   };
 
   const canConfirm =
-    !isSubmitting &&
-    (activeTab === "draw" ? !isEmpty : textSignature.trim().length > 0);
+    !isSubmitting && (activeTab === "draw" ? !isEmpty : textSignature.trim().length > 0);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

@@ -262,7 +262,9 @@ export const SIGNATURE_FONTS: SignatureFontOption[] = [
 export const DEFAULT_SIGNATURE_FONT: SignatureFontId = "script";
 
 export function getSignatureFont(id: SignatureFontId): SignatureFontOption {
-  return SIGNATURE_FONTS.find((f) => f.id === id) ?? SIGNATURE_FONTS.find((f) => f.id === "script")!;
+  return (
+    SIGNATURE_FONTS.find((f) => f.id === id) ?? SIGNATURE_FONTS.find((f) => f.id === "script")!
+  );
 }
 
 /** Only CSS variables — does not change the element's font-family. */

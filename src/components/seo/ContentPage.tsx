@@ -71,10 +71,7 @@ export function ContentPage({
                     </span>
                   )}
                   {item.href && !isLast ? (
-                    <Link
-                      href={item.href}
-                      className="transition-colors hover:text-foreground"
-                    >
+                    <Link href={item.href} className="transition-colors hover:text-foreground">
                       {item.label}
                     </Link>
                   ) : (
@@ -92,21 +89,15 @@ export function ContentPage({
         </nav>
 
         <header className="space-y-4">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {title}
-          </h1>
-          <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {intro}
-          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{title}</h1>
+          <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">{intro}</p>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
         </header>
 
         <div className="mt-10 space-y-10 text-muted-foreground">
           {sections.map((section) => (
             <section key={section.title} className="space-y-3">
-              <h2 className="text-xl font-semibold text-foreground sm:text-2xl">
-                {section.title}
-              </h2>
+              <h2 className="text-xl font-semibold text-foreground sm:text-2xl">{section.title}</h2>
               {section.paragraphs.map((paragraph) => (
                 <p key={paragraph.slice(0, 48)} className="text-base leading-relaxed">
                   {paragraph}
@@ -131,9 +122,7 @@ export function ContentPage({
 
           {faq && faq.items.length > 0 && (
             <section className="space-y-4">
-              <h2 className="text-xl font-semibold text-foreground sm:text-2xl">
-                {faq.title}
-              </h2>
+              <h2 className="text-xl font-semibold text-foreground sm:text-2xl">{faq.title}</h2>
               <div className="space-y-3">
                 {faq.items.map((item) => (
                   <details

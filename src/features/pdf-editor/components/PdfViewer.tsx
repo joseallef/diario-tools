@@ -2,19 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { IconAction } from "@/components/ui/icon-action";
-import {
-  computeDefaultNormSize,
-  useEditorStore,
-} from "@/features/pdf-editor/store/editorStore";
+import { computeDefaultNormSize, useEditorStore } from "@/features/pdf-editor/store/editorStore";
 import { burnSignaturesIntoPdf, downloadPdf } from "@/features/pdf-editor/utils/pdfProcessing";
-import {
-  Crosshair,
-  Download,
-  Loader2,
-  Minus,
-  Plus,
-  X,
-} from "lucide-react";
+import { Crosshair, Download, Loader2, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
@@ -50,10 +40,7 @@ export function PdfViewer() {
   const pageRef = useRef<HTMLDivElement>(null);
   const scrollHostRef = useRef<HTMLDivElement>(null);
 
-  const safeFileBuffer = useMemo(
-    () => (fileBuffer ? fileBuffer.slice(0) : null),
-    [fileBuffer]
-  );
+  const safeFileBuffer = useMemo(() => (fileBuffer ? fileBuffer.slice(0) : null), [fileBuffer]);
 
   useEffect(() => {
     const updateDimensions = () => {

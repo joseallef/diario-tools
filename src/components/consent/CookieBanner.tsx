@@ -65,12 +65,7 @@ export function CookieBanner() {
         {showDetails && (
           <div className="space-y-3 rounded-lg border border-border bg-muted/40 p-3">
             <label className="flex items-start gap-3 text-sm">
-              <input
-                type="checkbox"
-                checked
-                disabled
-                className="mt-1 size-4 accent-primary"
-              />
+              <input type="checkbox" checked disabled className="mt-1 size-4 accent-primary" />
               <span>
                 <span className="font-medium text-foreground">{t("necessaryTitle")}</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">

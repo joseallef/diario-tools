@@ -1,9 +1,4 @@
-import {
-  getLanguageAlternates,
-  getLocaleUrl,
-  getOgLocale,
-  siteConfig,
-} from "@/config/site";
+import { getLanguageAlternates, getLocaleUrl, getOgLocale, siteConfig } from "@/config/site";
 import type { Metadata } from "next";
 
 type BuildPageMetadataInput = {

@@ -4,11 +4,11 @@ export const siteConfig = {
   name: "AssinarPDF",
   org: "Lugar Certo",
   /** Canal LGPD / direitos do titular — override with NEXT_PUBLIC_PRIVACY_EMAIL */
-  privacyEmail:
-    process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "privacidade@lugarcerto.tec.br",
-  url: (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://assinarpdf.lugarcerto.tec.br"
-  ).replace(/\/$/, ""),
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "privacidade@lugarcerto.tec.br",
+  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://assinarpdf.lugarcerto.tec.br").replace(
+    /\/$/,
+    ""
+  ),
   localeDefault: "pt_BR" as const,
   locales: {
     pt: "pt_BR",

@@ -32,8 +32,7 @@ export function readConsent(): ConsentState | null {
       version: CONSENT_VERSION,
       necessary: true,
       analytics: parsed.analytics,
-      updatedAt:
-        typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
+      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString(),
     };
   } catch {
     return null;

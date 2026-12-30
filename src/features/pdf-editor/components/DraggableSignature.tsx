@@ -118,14 +118,7 @@ export function DraggableSignature({
       });
       setRotation(signature.rotation ?? 0);
     }
-  }, [
-    signature.x,
-    signature.y,
-    signature.width,
-    signature.height,
-    signature.rotation,
-    mode,
-  ]);
+  }, [signature.x, signature.y, signature.width, signature.height, signature.rotation, mode]);
 
   useEffect(() => {
     const timer = setTimeout(() => setJustPlaced(false), 1200);
@@ -194,9 +187,7 @@ export function DraggableSignature({
         : localDyPx * aspect * (pageHeight / pageWidth);
 
     const deltaW =
-      corner === "se" || corner === "ne"
-        ? projected / pageWidth
-        : -projected / pageWidth;
+      corner === "se" || corner === "ne" ? projected / pageWidth : -projected / pageWidth;
 
     nextW = init.width + deltaW;
     nextH = (nextW * pageAspect) / aspect;
@@ -276,9 +267,7 @@ export function DraggableSignature({
       const angle = (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
       // atan2 0° is east; our handle is north → offset by 90°
       const absolute = angle + 90;
-      let next = normalizeAngle(
-        initialRotationRef.current + (absolute - startAngleRef.current)
-      );
+      let next = normalizeAngle(initialRotationRef.current + (absolute - startAngleRef.current));
       next = snapAngle(next, e.shiftKey);
       rotationRef.current = next;
       setRotation(next);
@@ -325,8 +314,7 @@ export function DraggableSignature({
     const rect = boxRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    startAngleRef.current =
-      (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI + 90;
+    startAngleRef.current = (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI + 90;
   };
 
   const nudgeRotation = (delta: number) => {
@@ -365,8 +353,7 @@ export function DraggableSignature({
     hoverLeaveTimer.current = setTimeout(() => setIsHovering(false), 600);
   };
 
-  const showChrome =
-    isSelected || isHovering || mode !== "none" || justPlaced;
+  const showChrome = isSelected || isHovering || mode !== "none" || justPlaced;
   const showResizeHandles = showChrome && (!needsResizeGate || resizeMode);
 
   return (
@@ -629,4 +616,3 @@ export function DraggableSignature({
     </div>
   );
 }
-

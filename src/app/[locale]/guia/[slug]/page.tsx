@@ -1,13 +1,7 @@
 import { ContentPage, type ContentSection } from "@/components/seo/ContentPage";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getLocaleUrl, siteConfig } from "@/config/site";
-import {
-  GUIDE_SLUGS,
-  getGuide,
-  guides,
-  isGuideSlug,
-  type GuideSlug,
-} from "@/content/guides";
+import { GUIDE_SLUGS, getGuide, guides, isGuideSlug, type GuideSlug } from "@/content/guides";
 import { routing } from "@/i18n/routing";
 import { buildPageMetadata } from "@/lib/seo-metadata";
 import type { Metadata } from "next";
@@ -29,16 +23,10 @@ const FAQ_KEYS: Record<GuideSlug, readonly string[]> = {
 type PageParams = Promise<{ locale: string; slug: string }>;
 
 export function generateStaticParams() {
-  return routing.locales.flatMap((locale) =>
-    GUIDE_SLUGS.map((slug) => ({ locale, slug }))
-  );
+  return routing.locales.flatMap((locale) => GUIDE_SLUGS.map((slug) => ({ locale, slug })));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: PageParams;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: PageParams }): Promise<Metadata> {
   const { locale, slug } = await params;
   if (!isGuideSlug(slug)) {
     return {};
@@ -160,10 +148,7 @@ export default async function GuidePage({ params }: { params: PageParams }) {
     <>
       <JsonLd data={jsonLd} />
       <ContentPage
-        breadcrumb={[
-          { label: t("breadcrumbHome"), href: "/" },
-          { label: tItem("title") },
-        ]}
+        breadcrumb={[{ label: t("breadcrumbHome"), href: "/" }, { label: tItem("title") }]}
         title={tItem("title")}
         intro={tItem("intro")}
         sections={sections}
