@@ -81,8 +81,8 @@ export async function burnSignaturesIntoPdf(
       embedCache.set(sig.content, signatureImage);
     }
 
-    const width = clamp(sig.width, 0.02, 1) * viewWidth;
-    const height = clamp(sig.height, 0.02, 1) * viewHeight;
+    const width = clamp(sig.width, 0.005, 1) * viewWidth;
+    const height = clamp(sig.height, 0.005, 1) * viewHeight;
     const center = toPdfPoint(
       clamp(sig.x, 0, 1) * viewWidth + width / 2,
       clamp(sig.y, 0, 1) * viewHeight + height / 2,

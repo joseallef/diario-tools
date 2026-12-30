@@ -22,18 +22,29 @@ import {
 } from "@/features/pdf-editor/config/signatureFonts";
 import {
   getImageDimensions,
+  removePaperBackground,
   renderTypedSignature,
   sizeCanvasForHiDpi,
   trimTransparentPng,
 } from "@/features/pdf-editor/utils/signatureImage";
+import {
+  deleteSavedSignature,
+  loadSavedSignature,
+  saveSignature,
+} from "@/features/pdf-editor/utils/savedSignature";
 import { cn } from "@/lib/utils";
-import { Check, Eraser, Loader2, PenLine, Type } from "lucide-react";
+import { Check, Eraser, Image as ImageIcon, Loader2, PenLine, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
+import { toast } from "sonner";
 
 interface SignatureModalProps {
-  onConfirm: (payload: { dataUrl: string; type: "draw" | "text"; aspectRatio: number }) => void;
+  onConfirm: (payload: {
+    dataUrl: string;
+    type: "draw" | "text" | "image";
+    aspectRatio: number;
+  }) => void;
   trigger?: React.ReactNode;
 }
 
@@ -55,6 +66,9 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
   const [isEmpty, setIsEmpty] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const t = useTranslations("SignatureModal");
+  const [photo, setPhoto] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const selectedFont = getSignatureFont(fontId);
   const previewText = textSignature.trim() || t("type.sample");
@@ -139,6 +153,8 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
 
   const resetForm = () => {
     setTextSignature("");
+    setPhoto("");
+    setRemember(false);
     setFontId(DEFAULT_SIGNATURE_FONT);
     setActiveTab("draw");
     setStrokeWidth("medium");
@@ -149,20 +165,41 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
+    if (next) setSaved(loadSavedSignature());
     if (!next) resetForm();
+  };
+
+  const emit = async (dataUrl: string, type: "draw" | "text" | "image") => {
+    const { width, height } = await getImageDimensions(dataUrl);
+    onConfirm({ dataUrl, type, aspectRatio: width / Math.max(height, 1) });
+    handleOpenChange(false);
+  };
+
+  const handlePhoto = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await trimTransparentPng(await removePaperBackground(file)));
+    } catch {
+      setPhoto("");
+      toast.error(t("image.error"));
+    }
   };
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
     try {
       let dataUrl = "";
-      let type: "draw" | "text" = "draw";
+      let type: "draw" | "text" | "image" = "draw";
 
       if (activeTab === "draw") {
         const pad = signaturePadRef.current;
         if (!pad || pad.isEmpty()) return;
         dataUrl = await trimTransparentPng(pad.toDataURL("image/png"));
         type = "draw";
+      } else if (activeTab === "image") {
+        if (!photo) return;
+        dataUrl = photo;
+        type = "image";
       } else if (textSignature.trim()) {
         const font = getSignatureFont(fontId);
         dataUrl = await renderTypedSignature(
@@ -178,13 +215,8 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
         return;
       }
 
-      const { width, height } = await getImageDimensions(dataUrl);
-      onConfirm({
-        dataUrl,
-        type,
-        aspectRatio: width / Math.max(height, 1),
-      });
-      handleOpenChange(false);
+      if (remember && !saveSignature(dataUrl)) toast.error(t("saved.error"));
+      await emit(dataUrl, type);
     } catch {
       // empty trim / load errors — keep modal open
     } finally {
@@ -193,7 +225,12 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
   };
 
   const canConfirm =
-    !isSubmitting && (activeTab === "draw" ? !isEmpty : textSignature.trim().length > 0);
+    !isSubmitting &&
+    (activeTab === "draw"
+      ? !isEmpty
+      : activeTab === "image"
+        ? Boolean(photo)
+        : textSignature.trim().length > 0);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -211,8 +248,32 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
           <DialogDescription className="text-xs sm:text-sm">{t("description")}</DialogDescription>
         </DialogHeader>
 
+        {saved && (
+          <div className="flex items-center gap-2 rounded-lg border p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={saved}
+              alt=""
+              className="h-10 min-w-0 flex-1 rounded bg-white object-contain"
+            />
+            <Button size="sm" onClick={() => emit(saved, "image")}>
+              {t("saved.use")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                deleteSavedSignature();
+                setSaved(null);
+              }}
+            >
+              {t("saved.delete")}
+            </Button>
+          </div>
+        )}
+
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid h-9 w-full grid-cols-2 gap-0.5 rounded-lg bg-muted/80 p-0.5 sm:h-11 sm:gap-1 sm:rounded-xl sm:p-1">
+          <TabsList className="grid h-9 w-full grid-cols-3 gap-0.5 rounded-lg bg-muted/80 p-0.5 sm:h-11 sm:gap-1 sm:rounded-xl sm:p-1">
             <TabsTrigger
               value="draw"
               className="h-8 gap-1.5 rounded-md text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=inactive]:hover:bg-background data-[state=inactive]:hover:text-primary data-[state=inactive]:hover:ring-1 data-[state=inactive]:hover:ring-primary/20 sm:h-9 sm:gap-2 sm:rounded-lg"
@@ -227,7 +288,31 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
               <Type className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               {t("tabs.type")}
             </TabsTrigger>
+            <TabsTrigger
+              value="image"
+              className="h-8 gap-1.5 rounded-md text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground sm:h-9 sm:rounded-lg"
+            >
+              <ImageIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              {t("tabs.image")}
+            </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="image" className="mt-0 space-y-2 py-2.5">
+            <p className="text-xs text-muted-foreground">{t("image.hint")}</p>
+            <Input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handlePhoto(e.target.files?.[0])}
+            />
+            {photo && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photo}
+                alt=""
+                className="h-28 w-full rounded-lg border bg-white object-contain p-2"
+              />
+            )}
+          </TabsContent>
 
           <TabsContent value="draw" className="mt-0 space-y-2.5 py-2.5 sm:space-y-4 sm:py-4">
             <div
@@ -382,6 +467,15 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
             </div>
           </TabsContent>
         </Tabs>
+
+        <label className="flex items-start gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          {t("saved.remember")}
+        </label>
 
         <div className="mt-1 flex justify-end gap-2 sm:mt-2">
           <Button

@@ -326,7 +326,8 @@
             "We use distinct categories. Essential / necessary: site operation, security, and remembering your consent decision. We do not require opt-in for these.",
             "Analytics cookies (Google Analytics 4, such as _ga / _gid when accepted): audience measurement. They stay off until you accept in the banner or under “Cookie preferences” in the footer.",
             "Approximate retention: your consent choice stays in your browser until you change it; Google cookies follow Google Analytics retention (configurable in the GA4 property). Hosting logs follow the provider’s retention (e.g. Vercel).",
-            "You can Accept, Reject analytics, or Customize on first visit, and change later via “Cookie preferences” in the footer."
+            "You can Accept, Reject analytics, or Customize on first visit, and change later via “Cookie preferences” in the footer.",
+            "Saved signature (optional): if you check “Save on this device”, the signature image is kept in your browser’s local storage. It is not sent to us, and you can remove it at any time with the “Delete” button in the signature window."
           ]
         },
         "international": {
@@ -447,7 +448,9 @@
       },
       "toast": {
         "success": "Signed PDF generated successfully!",
-        "error": "Error processing PDF"
+        "error": "Error processing PDF",
+        "compressed": "Compressed from {before} to {after}.",
+        "notCompressed": "This PDF is already compact; downloaded without compression."
       },
       "loading": "Rendering PDF...",
       "pagination": {
@@ -484,7 +487,9 @@
         "resetRotation": "Reset tilt",
         "resetRotationHint": "Back to 0° · shortcut 0",
         "angleLabel": "Current tilt",
-        "moveHint": "Drag the signature to reposition"
+        "moveHint": "Drag the signature to reposition",
+        "allPages": "Apply to all pages",
+        "allPagesHint": "Copies to the same spot on the other pages"
       },
       "controls": {
         "zoomOut": "Zoom out",
@@ -492,6 +497,11 @@
         "zoomLevel": "Zoom {level}%",
         "cancelPlacement": "Cancel placement",
         "cancelPlacementHint": "Discard pending signature · Esc"
+      },
+      "compress": {
+        "label": "Download compressed",
+        "short": "Compress",
+        "confirm": "To reduce the size, each page becomes an image: text will no longer be selectable. Continue?"
       }
     }
   },
@@ -522,7 +532,8 @@
     "description": "Draw or type, then click the PDF to place it.",
     "tabs": {
       "draw": "Draw",
-      "type": "Type"
+      "type": "Type",
+      "image": "Photo"
     },
     "thickness": {
       "label": "Thickness:",
@@ -559,6 +570,16 @@
       "cancel": "Cancel",
       "confirm": "Use signature",
       "clear": "Clear"
+    },
+    "image": {
+      "hint": "Upload a photo of your signature on white paper. The background is removed on your device.",
+      "error": "Could not use this image."
+    },
+    "saved": {
+      "remember": "Save on this device (not on a shared computer)",
+      "use": "Use saved",
+      "delete": "Delete",
+      "error": "Could not save in this browser."
     }
   },
   "LanguageSwitcher": {
@@ -608,5 +629,36 @@
     "save": "Save preferences",
     "cancel": "Cancel",
     "back": "Back"
+  },
+  "FieldsDialog": {
+    "trigger": "Fields",
+    "title": "Insert field",
+    "description": "Pick one, press Insert, then tap the page.",
+    "insert": "Insert",
+    "date": {
+      "label": "Date"
+    },
+    "text": {
+      "label": "Text or name"
+    },
+    "initials": {
+      "label": "Initials"
+    }
+  },
+  "PagesDialog": {
+    "trigger": "Pages",
+    "title": "Organize pages",
+    "description": "Reorder, rotate, delete or merge other PDFs. Fillable forms may stop being editable.",
+    "page": "Page {n}",
+    "up": "Move up",
+    "down": "Move down",
+    "rotate": "Rotate",
+    "delete": "Delete",
+    "add": "Merge PDF",
+    "apply": "Apply",
+    "badFile": "Could not open {name}.",
+    "tooLarge": "The result is larger than 50 MB.",
+    "itemsRemoved": "Items on deleted or rotated pages were removed.",
+    "error": "Could not organize the pages."
   }
 }

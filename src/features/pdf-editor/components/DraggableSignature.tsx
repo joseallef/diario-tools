@@ -2,7 +2,7 @@
 
 import { HandleTooltip, IconAction } from "@/components/ui/icon-action";
 import { Signature, useEditorStore } from "@/features/pdf-editor/store/editorStore";
-import { RotateCcw, RotateCw, Scaling, Trash2, Undo2 } from "lucide-react";
+import { Copy, RotateCcw, RotateCw, Scaling, Trash2, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -81,7 +81,8 @@ export function DraggableSignature({
   isSelected,
   interactive = true,
 }: DraggableSignatureProps) {
-  const { removeSignature, updateSignature, setSelectedSignatureId } = useEditorStore();
+  const { removeSignature, updateSignature, setSelectedSignatureId, applyToAllPages, numPages } =
+    useEditorStore();
   const t = useTranslations("PdfEditorPage.viewer.transform");
 
   const [norm, setNorm] = useState({
@@ -144,8 +145,8 @@ export function DraggableSignature({
   const handleSize = isCoarsePointer ? 12 : 14;
 
   const clampNorm = (next: typeof norm) => {
-    const width = Math.min(Math.max(next.width, 0.06), 0.95);
-    const height = Math.min(Math.max(next.height, 0.03), 0.5);
+    const width = Math.min(Math.max(next.width, 0.02), 0.95);
+    const height = Math.min(Math.max(next.height, 0.01), 0.5);
     return {
       width,
       height,
@@ -601,6 +602,17 @@ export function DraggableSignature({
           <Undo2 className="h-3.5 w-3.5" />
         </IconAction>
         <div className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+        {numPages > 1 && (
+          <IconAction
+            label={t("allPages")}
+            hint={t("allPagesHint")}
+            side="bottom"
+            size="sm"
+            onClick={() => applyToAllPages(signature.id)}
+          >
+            <Copy className="h-3.5 w-3.5" />
+          </IconAction>
+        )}
         <IconAction
           label={t("remove")}
           hint={t("removeHint")}

@@ -326,7 +326,8 @@
             "Usamos categorias distintas. Cookies essenciais / necessários: operação do site, segurança e lembrar sua decisão de consentimento. Não pedimos opt-in para esses.",
             "Cookies de analytics (Google Analytics 4, como _ga / _gid, quando aceitos): medição de audiência. Ficam desligados até o seu aceite no banner ou em “Preferências de cookies” no rodapé.",
             "Retenção aproximada: a escolha de consentimento permanece no seu navegador até você alterá-la; cookies do Google seguem a política de retenção do Google Analytics (configurável na propriedade GA4). Logs de hospedagem seguem a retenção do provedor (ex.: Vercel).",
-            "Você pode Aceitar, Recusar analytics ou Personalizar no primeiro acesso, e mudar depois pelo link “Preferências de cookies” no rodapé."
+            "Você pode Aceitar, Recusar analytics ou Personalizar no primeiro acesso, e mudar depois pelo link “Preferências de cookies” no rodapé.",
+            "Assinatura salva (opcional): se você marcar “Salvar neste aparelho”, a imagem da assinatura fica no armazenamento local do seu navegador. Ela não é enviada a nós e pode ser removida a qualquer momento no botão “Apagar”, na janela de assinatura."
           ]
         },
         "international": {
@@ -447,7 +448,9 @@
       },
       "toast": {
         "success": "PDF Assinado gerado com sucesso!",
-        "error": "Erro ao processar PDF"
+        "error": "Erro ao processar PDF",
+        "compressed": "Comprimido de {before} para {after}.",
+        "notCompressed": "Este PDF já é compacto; baixei sem comprimir."
       },
       "loading": "Renderizando PDF...",
       "pagination": {
@@ -484,7 +487,9 @@
         "resetRotation": "Zerar inclinação",
         "resetRotationHint": "Volta para 0° · atalho 0",
         "angleLabel": "Inclinação atual",
-        "moveHint": "Arraste a assinatura para reposicionar"
+        "moveHint": "Arraste a assinatura para reposicionar",
+        "allPages": "Aplicar em todas as páginas",
+        "allPagesHint": "Copia para o mesmo lugar nas outras páginas"
       },
       "controls": {
         "zoomOut": "Diminuir zoom",
@@ -492,6 +497,11 @@
         "zoomLevel": "Zoom {level}%",
         "cancelPlacement": "Cancelar posicionamento",
         "cancelPlacementHint": "Descarta a assinatura pendente · Esc"
+      },
+      "compress": {
+        "label": "Baixar comprimido",
+        "short": "Comprimir",
+        "confirm": "Para reduzir o tamanho, cada página vira imagem: o texto deixa de ser selecionável. Continuar?"
       }
     }
   },
@@ -522,7 +532,8 @@
     "description": "Desenhe ou digite. Em seguida, clique no PDF para posicionar.",
     "tabs": {
       "draw": "Desenhar",
-      "type": "Digitar"
+      "type": "Digitar",
+      "image": "Foto"
     },
     "thickness": {
       "label": "Espessura:",
@@ -559,6 +570,16 @@
       "cancel": "Cancelar",
       "confirm": "Usar assinatura",
       "clear": "Limpar"
+    },
+    "image": {
+      "hint": "Envie uma foto da assinatura em papel branco. O fundo é removido no seu aparelho.",
+      "error": "Não consegui usar essa imagem."
+    },
+    "saved": {
+      "remember": "Salvar neste aparelho (não use em computador compartilhado)",
+      "use": "Usar salva",
+      "delete": "Apagar",
+      "error": "Não foi possível salvar neste navegador."
     }
   },
   "LanguageSwitcher": {
@@ -608,5 +629,36 @@
     "save": "Salvar preferências",
     "cancel": "Cancelar",
     "back": "Voltar"
+  },
+  "FieldsDialog": {
+    "trigger": "Campos",
+    "title": "Inserir campo",
+    "description": "Escolha, clique em Inserir e depois toque na página.",
+    "insert": "Inserir",
+    "date": {
+      "label": "Data"
+    },
+    "text": {
+      "label": "Texto ou nome"
+    },
+    "initials": {
+      "label": "Rubrica (iniciais)"
+    }
+  },
+  "PagesDialog": {
+    "trigger": "Páginas",
+    "title": "Organizar páginas",
+    "description": "Reordene, gire, exclua ou junte outros PDFs. Formulários preenchíveis podem deixar de ser editáveis.",
+    "page": "Página {n}",
+    "up": "Subir",
+    "down": "Descer",
+    "rotate": "Girar",
+    "delete": "Excluir",
+    "add": "Juntar PDF",
+    "apply": "Aplicar",
+    "badFile": "Não foi possível abrir {name}.",
+    "tooLarge": "O resultado passa de 50 MB.",
+    "itemsRemoved": "Itens de páginas excluídas ou giradas foram removidos.",
+    "error": "Não foi possível organizar as páginas."
   }
 }

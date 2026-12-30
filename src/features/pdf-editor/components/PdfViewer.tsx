@@ -2,17 +2,30 @@
 
 import { Button } from "@/components/ui/button";
 import { IconAction } from "@/components/ui/icon-action";
-import { computeDefaultNormSize, useEditorStore } from "@/features/pdf-editor/store/editorStore";
+import {
+  computeDefaultNormSize,
+  useEditorStore,
+  type SignatureType,
+} from "@/features/pdf-editor/store/editorStore";
+import { compressPdf } from "@/features/pdf-editor/utils/compressPdf";
 import { burnSignaturesIntoPdf, downloadPdf } from "@/features/pdf-editor/utils/pdfProcessing";
-import { Crosshair, Download, Loader2, Minus, Plus, X } from "lucide-react";
+import { Crosshair, Download, Loader2, Minimize2, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { toast } from "sonner";
+import { FieldsDialog } from "./FieldsDialog";
+import { PagesDialog } from "./PagesDialog";
 import { DraggableSignature } from "./DraggableSignature";
 import { SignatureModal } from "./SignatureModal";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Served by the app itself (not a CDN), so it keeps working offline.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
+
+const formatMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export function PdfViewer() {
   const {
@@ -122,7 +135,7 @@ export function PdfViewer() {
   }, [selectedSignatureId, setSelectedSignatureId]);
 
   const handleSignatureCreated = useCallback(
-    (payload: { dataUrl: string; type: "draw" | "text"; aspectRatio: number }) => {
+    (payload: { dataUrl: string; type: SignatureType; aspectRatio: number }) => {
       setPendingSignature({
         content: payload.dataUrl,
         type: payload.type,
@@ -148,7 +161,8 @@ export function PdfViewer() {
       const { width, height } = computeDefaultNormSize(
         pendingSignature.aspectRatio,
         pageSize.width,
-        pageSize.height
+        pageSize.height,
+        pendingSignature.type
       );
 
       addSignature({
@@ -199,13 +213,26 @@ export function PdfViewer() {
     return () => ro.disconnect();
   }, [currentPage, zoomLevel, safeFileBuffer]);
 
-  const handleDownload = async () => {
+  const handleDownload = async (compress = false) => {
     if (!fileBuffer || !file) return;
     setIsSaving(true);
     try {
-      const pdfBytes = await burnSignaturesIntoPdf(fileBuffer, signatures);
+      let pdfBytes = await burnSignaturesIntoPdf(fileBuffer, signatures);
+      let message = t("toast.success");
+      if (compress) {
+        const smaller = await compressPdf(pdfBytes);
+        if (smaller.length < pdfBytes.length) {
+          message = t("toast.compressed", {
+            before: formatMb(pdfBytes.length),
+            after: formatMb(smaller.length),
+          });
+          pdfBytes = smaller;
+        } else {
+          message = t("toast.notCompressed");
+        }
+      }
       downloadPdf(pdfBytes, `assinado_${file.name}`);
-      toast.success(t("toast.success"));
+      toast.success(message);
     } catch {
       toast.error(t("toast.error"));
     } finally {
@@ -223,13 +250,15 @@ export function PdfViewer() {
   return (
     <div id="pdf-container-wrapper" className="flex w-full flex-col items-center gap-4">
       {/* Top toolbar */}
-      <div className="sticky top-4 z-50 flex max-w-[95vw] items-center gap-2 overflow-hidden rounded-full border border-border bg-background/95 p-2 shadow-lg backdrop-blur">
+      <div className="sticky top-4 z-50 flex max-w-[95vw] flex-wrap items-center justify-center gap-2 rounded-3xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">
         <SignatureModal onConfirm={handleSignatureCreated} />
+        <FieldsDialog onConfirm={handleSignatureCreated} />
+        <PagesDialog />
 
-        <div className="mx-1 h-6 w-px bg-border" />
+        <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
 
         <Button
-          onClick={handleDownload}
+          onClick={() => handleDownload()}
           disabled={isSaving || signatures.length === 0}
           variant="default"
           className="cursor-pointer gap-2 px-4"
@@ -250,6 +279,18 @@ export function PdfViewer() {
               {signatures.length}
             </span>
           )}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={isSaving}
+          onClick={() => {
+            if (window.confirm(t("compress.confirm"))) handleDownload(true);
+          }}
+          className="cursor-pointer gap-2"
+        >
+          <Minimize2 className="h-4 w-4" />
+          <span className="hidden sm:inline">{t("compress.label")}</span>
+          <span className="sm:hidden">{t("compress.short")}</span>
         </Button>
       </div>
 

@@ -3,6 +3,7 @@ import { ConsentProvider } from "@/components/consent/ConsentProvider";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { Toaster } from "@/components/ui/sonner";
 import { getLanguageAlternates, getLocaleUrl, getOgLocale, siteConfig } from "@/config/site";
 import type { Metadata } from "next";
@@ -114,6 +115,7 @@ export default async function RootLayout({
               <div className="flex-1">{children}</div>
               <Footer />
               <Toaster />
+              <OfflineSupport />
               <CookieBanner />
               <ConsentAnalytics />
             </ConsentProvider>
