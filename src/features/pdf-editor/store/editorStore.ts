@@ -27,6 +27,8 @@ interface EditorState {
   file: File | null;
   fileBuffer: ArrayBuffer | null;
   numPages: number;
+  /** The uploaded PDF already has a digital signature, which saving would invalidate */
+  isDigitallySigned: boolean;
   currentPage: number;
   scale: number;
   signatures: Signature[];
@@ -34,7 +36,7 @@ interface EditorState {
   /** Data URL waiting for click-to-place on the PDF */
   pendingSignature: { content: string; type: Signature["type"]; aspectRatio: number } | null;
 
-  setFile: (file: File, buffer: ArrayBuffer) => void;
+  setFile: (file: File, buffer: ArrayBuffer, isDigitallySigned: boolean) => void;
   setNumPages: (num: number) => void;
   setCurrentPage: (page: number) => void;
   setScale: (scale: number) => void;
@@ -52,16 +54,18 @@ export const useEditorStore = create<EditorState>((set) => ({
   file: null,
   fileBuffer: null,
   numPages: 0,
+  isDigitallySigned: false,
   currentPage: 1,
   scale: 1,
   signatures: [],
   selectedSignatureId: null,
   pendingSignature: null,
 
-  setFile: (file, buffer) => {
+  setFile: (file, buffer, isDigitallySigned) => {
     set({
       file,
       fileBuffer: buffer,
+      isDigitallySigned,
       signatures: [],
       selectedSignatureId: null,
       pendingSignature: null,
@@ -98,6 +102,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       file: null,
       fileBuffer: null,
       numPages: 0,
+      isDigitallySigned: false,
       currentPage: 1,
       scale: 1,
       signatures: [],

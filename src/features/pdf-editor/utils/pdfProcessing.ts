@@ -1,7 +1,7 @@
 "use client";
 
 import { Signature } from "@/features/pdf-editor/store/editorStore";
-import { PDFDocument, degrees } from "pdf-lib";
+import { EncryptedPDFError, PDFDocument, degrees } from "pdf-lib";
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
@@ -14,48 +14,44 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array {
 }
 
 /**
- * Draw image rotated around its center.
- * `rotationDeg` uses CSS convention (positive = clockwise).
- * `x`,`y` are the unrotated bottom-left in PDF coordinates.
+ * Maps a point of the page as the viewer shows it (crop box with /Rotate applied,
+ * origin at the top-left) to PDF user space.
  */
-function drawImageCenteredRotation(
-  page: ReturnType<PDFDocument["getPages"]>[number],
-  image: Awaited<ReturnType<PDFDocument["embedPng"]>>,
-  opts: { x: number; y: number; width: number; height: number; rotationDeg: number }
+function toPdfPoint(
+  u: number,
+  v: number,
+  box: { x: number; y: number; width: number; height: number },
+  pageRotation: number
 ) {
-  const { x, y, width, height, rotationDeg } = opts;
-
-  if (!rotationDeg) {
-    page.drawImage(image, { x, y, width, height, opacity: 1 });
-    return;
+  switch (pageRotation) {
+    case 90:
+      return { x: box.x + v, y: box.y + u };
+    case 180:
+      return { x: box.x + box.width - u, y: box.y + v };
+    case 270:
+      return { x: box.x + box.width - v, y: box.y + box.height - u };
+    default:
+      return { x: box.x + u, y: box.y + box.height - v };
   }
+}
 
-  // PDF angles are counterclockwise; CSS is clockwise → negate
-  const pdfAngleDeg = -rotationDeg;
-  const θ = (pdfAngleDeg * Math.PI) / 180;
-  const cos = Math.cos(θ);
-  const sin = Math.sin(θ);
+export type PdfInspection = { error: "protected" | "invalid" } | { error: null; isSigned: boolean };
 
-  const cx = x + width / 2;
-  const cy = y + height / 2;
-
-  // Unrotated bottom-left relative to center: (-w/2, -h/2)
-  // Rotate that vector by pdfAngle (CCW) to get draw origin for pdf-lib's corner-based rotate
-  const blx = (-width / 2) * cos - (-height / 2) * sin;
-  const bly = (-width / 2) * sin + (-height / 2) * cos;
-
-  page.drawImage(image, {
-    x: cx + blx,
-    y: cy + bly,
-    width,
-    height,
-    rotate: degrees(pdfAngleDeg),
-    opacity: 1,
-  });
+/** Checks, before editing, whether the file can be saved and already carries a digital signature. */
+export async function inspectPdf(fileBuffer: ArrayBuffer): Promise<PdfInspection> {
+  try {
+    const pdfDoc = await PDFDocument.load(fileBuffer.slice(0));
+    pdfDoc.getPageCount();
+  } catch (error) {
+    return { error: error instanceof EncryptedPDFError ? "protected" : "invalid" };
+  }
+  // A signature dictionary is never compressed: its /ByteRange is readable in the raw bytes.
+  const raw = new TextDecoder("latin1").decode(fileBuffer);
+  return { error: null, isSigned: /\/ByteRange\s*\[/.test(raw) };
 }
 
 /**
- * Burns signatures into the PDF using normalized (0–1) page coordinates.
+ * Burns signatures into the PDF using normalized (0–1) coordinates of the page as displayed.
  * Supports per-signature rotation matching the editor preview.
  */
 export async function burnSignaturesIntoPdf(
@@ -73,7 +69,11 @@ export async function burnSignaturesIntoPdf(
     if (pageIndex < 0 || pageIndex >= pages.length) continue;
 
     const page = pages[pageIndex];
-    const { width: pageWidth, height: pageHeight } = page.getSize();
+    const box = page.getCropBox();
+    const pageRotation = ((page.getRotation().angle % 360) + 360) % 360;
+    const sideways = pageRotation === 90 || pageRotation === 270;
+    const viewWidth = sideways ? box.height : box.width;
+    const viewHeight = sideways ? box.width : box.height;
 
     let signatureImage = embedCache.get(sig.content);
     if (!signatureImage) {
@@ -81,17 +81,28 @@ export async function burnSignaturesIntoPdf(
       embedCache.set(sig.content, signatureImage);
     }
 
-    const pdfWidth = clamp(sig.width, 0.02, 1) * pageWidth;
-    const pdfHeight = clamp(sig.height, 0.02, 1) * pageHeight;
-    const pdfX = clamp(sig.x, 0, 1) * pageWidth;
-    const pdfY = pageHeight - clamp(sig.y, 0, 1) * pageHeight - pdfHeight;
+    const width = clamp(sig.width, 0.02, 1) * viewWidth;
+    const height = clamp(sig.height, 0.02, 1) * viewHeight;
+    const center = toPdfPoint(
+      clamp(sig.x, 0, 1) * viewWidth + width / 2,
+      clamp(sig.y, 0, 1) * viewHeight + height / 2,
+      box,
+      pageRotation
+    );
 
-    drawImageCenteredRotation(page, signatureImage, {
-      x: pdfX,
-      y: pdfY,
-      width: pdfWidth,
-      height: pdfHeight,
-      rotationDeg: sig.rotation ?? 0,
+    // PDF angles are counterclockwise, CSS clockwise; /Rotate turns the page clockwise.
+    const angle = pageRotation - (sig.rotation ?? 0);
+    const rad = (angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+
+    // pdf-lib rotates around the bottom-left corner, so offset it from the center.
+    page.drawImage(signatureImage, {
+      x: center.x - (width / 2) * cos + (height / 2) * sin,
+      y: center.y - (width / 2) * sin - (height / 2) * cos,
+      width,
+      height,
+      rotate: degrees(angle),
     });
   }
 

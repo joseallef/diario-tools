@@ -12,7 +12,7 @@ export interface FeatureLimits {
 // Configuração centralizada dos planos
 export const PLAN_LIMITS: Record<PlanTier, FeatureLimits> = {
   free: {
-    maxFileSize: 10 * 1024 * 1024, // 10MB
+    maxFileSize: 50 * 1024 * 1024, // 50MB, o limite informado no site
     maxFilesPerBatch: 1,
     allowCloudSave: false,
     allowAuditTrail: false,
