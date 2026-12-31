@@ -442,11 +442,13 @@
     "viewer": {
       "download": {
         "processing": "Processing...",
+        "plain": "Download PDF",
         "ready": "Download Signed PDF",
         "processingShort": "Save",
         "readyShort": "Download"
       },
       "toast": {
+        "saved": "PDF generated successfully!",
         "success": "Signed PDF generated successfully!",
         "error": "Error processing PDF",
         "compressed": "Compressed from {before} to {after}.",

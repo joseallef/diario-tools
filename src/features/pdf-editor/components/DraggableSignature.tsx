@@ -15,6 +15,7 @@ interface DraggableSignatureProps {
   pageHeight: number;
   isSelected: boolean;
   interactive?: boolean;
+  onApplyToAllPages: (id: string) => void;
 }
 
 const CORNER_CURSOR: Record<Corner, string> = {
@@ -80,9 +81,9 @@ export function DraggableSignature({
   pageHeight,
   isSelected,
   interactive = true,
+  onApplyToAllPages,
 }: DraggableSignatureProps) {
-  const { removeSignature, updateSignature, setSelectedSignatureId, applyToAllPages, numPages } =
-    useEditorStore();
+  const { removeSignature, updateSignature, setSelectedSignatureId, numPages } = useEditorStore();
   const t = useTranslations("PdfEditorPage.viewer.transform");
 
   const [norm, setNorm] = useState({
@@ -608,7 +609,7 @@ export function DraggableSignature({
             hint={t("allPagesHint")}
             side="bottom"
             size="sm"
-            onClick={() => applyToAllPages(signature.id)}
+            onClick={() => onApplyToAllPages(signature.id)}
           >
             <Copy className="h-3.5 w-3.5" />
           </IconAction>

@@ -174,6 +174,9 @@ export async function removePaperBackground(file: File, maxSide = 1400): Promise
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas");
+  // White paper under images whose background is already transparent.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
 

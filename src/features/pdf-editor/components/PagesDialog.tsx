@@ -15,8 +15,8 @@ import { inspectPdf } from "@/features/pdf-editor/utils/pdfProcessing";
 import { PLAN_LIMITS } from "@/features/subscription/config/plans";
 import { ArrowDown, ArrowUp, FilePlus2, Files, Loader2, RotateCw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
-import { Document, Thumbnail } from "react-pdf";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Document, Thumbnail, type DocumentProps } from "react-pdf";
 import { toast } from "sonner";
 
 interface Source {
@@ -24,15 +24,42 @@ interface Source {
   signed: boolean;
 }
 
-function SourceThumbnail({ source, item }: { source: Source; item: PageItem }) {
-  // react-pdf detaches the buffer it receives, so each preview gets its own copy.
+type LoadedPdf = Parameters<NonNullable<DocumentProps["onLoadSuccess"]>>[0];
+
+/** Opens a source file once; every thumbnail of that file shares the result. */
+function SourceDocument({ source, onLoad }: { source: Source; onLoad: (pdf: LoadedPdf) => void }) {
+  // react-pdf detaches the buffer it receives, so it gets its own copy.
   const file = useMemo(() => source.buffer.slice(0), [source]);
+  return <Document file={file} className="hidden" onLoadSuccess={onLoad} />;
+}
+
+/** Draws a page only once it scrolls into view, so long documents stay light. */
+function PageThumbnail({ pdf, item }: { pdf: LoadedPdf | undefined; item: PageItem }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    if (!hostRef.current) return;
+    const observer = new IntersectionObserver(([entry]) => setIsVisible(entry.isIntersecting), {
+      rootMargin: "200px",
+    });
+    observer.observe(hostRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <Document file={file} loading={<Loader2 className="h-4 w-4 animate-spin" />}>
-      <div className="border bg-white shadow-sm" style={{ transform: `rotate(${item.turn}deg)` }}>
-        <Thumbnail pageIndex={item.page} width={56} onItemClick={() => undefined} />
-      </div>
-    </Document>
+    <div
+      ref={hostRef}
+      className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden"
+    >
+      {pdf && isVisible ? (
+        <div className="border bg-white shadow-sm" style={{ transform: `rotate(${item.turn}deg)` }}>
+          <Thumbnail pdf={pdf} pageIndex={item.page} width={56} onItemClick={() => undefined} />
+        </div>
+      ) : (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      )}
+    </div>
   );
 }
 
@@ -40,11 +67,13 @@ export function PagesDialog() {
   const t = useTranslations("PagesDialog");
   const [open, setOpen] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
+  const [pdfs, setPdfs] = useState<Record<number, LoadedPdf>>({});
   const [pages, setPages] = useState<PageItem[]>([]);
   const [busy, setBusy] = useState(false);
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
+    setPdfs({});
     const { fileBuffer, numPages, isDigitallySigned } = useEditorStore.getState();
     if (!next || !fileBuffer) return;
     setSources([{ buffer: fileBuffer, signed: isDigitallySigned }]);
@@ -64,16 +93,14 @@ export function PagesDialog() {
     const nextSources = [...sources];
     const nextPages = [...pages];
     for (const file of Array.from(files)) {
-      const buffer = await file.arrayBuffer();
-      const inspection = await inspectPdf(buffer);
-      if (inspection.error) {
+      const buffer = await file.arrayBuffer().catch(() => null);
+      const inspection = buffer && (await inspectPdf(buffer));
+      if (!inspection || inspection.error !== null) {
         toast.error(t("badFile", { name: file.name }));
         continue;
       }
-      const { PDFDocument } = await import("pdf-lib");
-      const count = (await PDFDocument.load(buffer.slice(0))).getPageCount();
       const source = nextSources.push({ buffer, signed: inspection.isSigned }) - 1;
-      for (let page = 0; page < count; page++) {
+      for (let page = 0; page < inspection.pageCount; page++) {
         nextPages.push({ key: `${source}-${page}`, source, page, turn: 0 });
       }
     }
@@ -132,12 +159,17 @@ export function PagesDialog() {
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
+        {sources.map((source, index) => (
+          <SourceDocument
+            key={index}
+            source={source}
+            onLoad={(pdf) => setPdfs((current) => ({ ...current, [index]: pdf }))}
+          />
+        ))}
         <ol className="max-h-[50vh] space-y-2 overflow-y-auto">
           {pages.map((item, index) => (
             <li key={item.key} className="flex items-center gap-3 rounded-lg border p-2">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden">
-                <SourceThumbnail source={sources[item.source]} item={item} />
-              </div>
+              <PageThumbnail pdf={pdfs[item.source]} item={item} />
               <span className="flex-1 text-sm">{t("page", { n: index + 1 })}</span>
               <Button
                 size="icon"

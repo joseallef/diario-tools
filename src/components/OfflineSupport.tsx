@@ -2,8 +2,16 @@
 
 import { useEffect } from "react";
 
-/** Registers the service worker and caches what the editor needs to run offline. */
-export function OfflineSupport() {
+const CACHE = "diariotools-v1";
+/** Portuguese and English home pages: the editor lives on both. */
+const HOME_PAGES = ["/", "/en"];
+
+/**
+ * Registers the service worker and caches what the editor needs to run offline.
+ * `loadEditor` must be the same import the page uses to open the editor: a second
+ * `import()` elsewhere is split into different chunks, and the real ones go uncached.
+ */
+export function OfflineSupport({ loadEditor }: { loadEditor: () => Promise<unknown> }) {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
 
@@ -11,22 +19,28 @@ export function OfflineSupport() {
       await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       // Load the editor now: it is otherwise only fetched when a PDF is opened.
-      await import("@/features/pdf-editor/components/PdfViewer");
+      await loadEditor();
       const worker = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const loaded = performance
         .getEntriesByType("resource")
         .map((entry) => entry.name)
         .filter((name) => name.startsWith(`${location.origin}/_next/static/`));
-      const cache = await caches.open("diariotools-v1");
-      await Promise.allSettled(
-        [...new Set([location.href, worker, ...loaded])].map((url) => cache.add(url))
-      );
+      const cache = await caches.open(CACHE);
+      await Promise.allSettled([
+        ...[...new Set([worker, ...loaded])].map((url) => cache.add(url)),
+        ...HOME_PAGES.map(async (path) => {
+          // Without credentials, so the response can't change the visitor's language cookie.
+          const response = await fetch(path, { credentials: "omit" });
+          // Browsers refuse a redirected response as the answer to a navigation.
+          if (response.ok && !response.redirected) await cache.put(path, response);
+        }),
+      ]);
     };
 
     prepare().catch(() => {
       /* offline support is optional */
     });
-  }, []);
+  }, [loadEditor]);
 
   return null;
 }

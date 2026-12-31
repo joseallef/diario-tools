@@ -12,7 +12,7 @@ import { burnSignaturesIntoPdf, downloadPdf } from "@/features/pdf-editor/utils/
 import { Crosshair, Download, Loader2, Minimize2, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page, pdfjs, type DocumentProps } from "react-pdf";
 import { toast } from "sonner";
 import { FieldsDialog } from "./FieldsDialog";
 import { PagesDialog } from "./PagesDialog";
@@ -27,11 +27,14 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 const formatMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
+type LoadedPdf = Parameters<NonNullable<DocumentProps["onLoadSuccess"]>>[0];
+
 export function PdfViewer() {
   const {
     file,
     fileBuffer,
     numPages,
+    isReorganized,
     setNumPages,
     signatures,
     addSignature,
@@ -52,6 +55,7 @@ export function PdfViewer() {
 
   const pageRef = useRef<HTMLDivElement>(null);
   const scrollHostRef = useRef<HTMLDivElement>(null);
+  const pdfRef = useRef<LoadedPdf | null>(null);
 
   const safeFileBuffer = useMemo(() => (fileBuffer ? fileBuffer.slice(0) : null), [fileBuffer]);
 
@@ -213,12 +217,31 @@ export function PdfViewer() {
     return () => ro.disconnect();
   }, [currentPage, zoomLevel, safeFileBuffer]);
 
+  const handleApplyToAllPages = async (id: string) => {
+    const pdf = pdfRef.current;
+    if (!pdf) return;
+    try {
+      const sizes = await Promise.all(
+        Array.from({ length: pdf.numPages }, async (_, i) => {
+          const { width, height } = (await pdf.getPage(i + 1)).getViewport({ scale: 1 });
+          return { width, height };
+        })
+      );
+      // The document may have been swapped while its pages were being read.
+      if (pdfRef.current === pdf) useEditorStore.getState().applyToAllPages(id, sizes);
+    } catch {
+      toast.error(t("toast.error"));
+    }
+  };
+
+  const hasSignatures = signatures.length > 0;
+
   const handleDownload = async (compress = false) => {
     if (!fileBuffer || !file) return;
     setIsSaving(true);
     try {
       let pdfBytes = await burnSignaturesIntoPdf(fileBuffer, signatures);
-      let message = t("toast.success");
+      let message = t(hasSignatures ? "toast.success" : "toast.saved");
       if (compress) {
         const smaller = await compressPdf(pdfBytes);
         if (smaller.length < pdfBytes.length) {
@@ -231,7 +254,7 @@ export function PdfViewer() {
           message = t("toast.notCompressed");
         }
       }
-      downloadPdf(pdfBytes, `assinado_${file.name}`);
+      downloadPdf(pdfBytes, hasSignatures ? `assinado_${file.name}` : file.name);
       toast.success(message);
     } catch {
       toast.error(t("toast.error"));
@@ -259,7 +282,7 @@ export function PdfViewer() {
 
         <Button
           onClick={() => handleDownload()}
-          disabled={isSaving || signatures.length === 0}
+          disabled={isSaving || !(hasSignatures || isReorganized)}
           variant="default"
           className="cursor-pointer gap-2 px-4"
         >
@@ -269,7 +292,9 @@ export function PdfViewer() {
             <Download className="h-4 w-4" />
           )}
           <span className="hidden sm:inline">
-            {isSaving ? t("download.processing") : t("download.ready")}
+            {isSaving
+              ? t("download.processing")
+              : t(isReorganized && !hasSignatures ? "download.plain" : "download.ready")}
           </span>
           <span className="inline sm:hidden">
             {isSaving ? t("download.processingShort") : t("download.readyShort")}
@@ -366,7 +391,10 @@ export function PdfViewer() {
       >
         <Document
           file={safeFileBuffer}
-          onLoadSuccess={({ numPages: n }) => setNumPages(n)}
+          onLoadSuccess={(pdf) => {
+            pdfRef.current = pdf;
+            setNumPages(pdf.numPages);
+          }}
           loading={
             <div className="mt-20 flex flex-col items-center gap-2">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -429,6 +457,7 @@ export function PdfViewer() {
                       pageHeight={pageSize.height}
                       isSelected={selectedSignatureId === sig.id}
                       interactive={!pendingSignature}
+                      onApplyToAllPages={handleApplyToAllPages}
                     />
                   ))}
               </div>

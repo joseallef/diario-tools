@@ -20,17 +20,31 @@ self.addEventListener("fetch", (event) => {
   const fromCache = () => caches.match(request, { ignoreVary: true });
   const fromNetwork = () =>
     fetch(request).then((response) => {
-      if (response.ok) {
+      // Browsers refuse a redirected response as the answer to a navigation: never store one.
+      if (response.ok && !response.redirected) {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy));
       }
       return response;
     });
 
+  // The server redirects between "/", "/pt" and "/en"; offline, do it here.
+  const offline = async () => {
+    const hit = await fromCache();
+    if (hit) return hit;
+    if (request.mode === "navigate") {
+      if (url.pathname === "/pt") return Response.redirect("/", 302);
+      if (url.pathname === "/" && (await caches.match("/en", { ignoreVary: true }))) {
+        return Response.redirect("/en", 302);
+      }
+    }
+    return Response.error();
+  };
+
   // Hashed build files never change; everything else prefers the network.
   event.respondWith(
     url.pathname.startsWith("/_next/static/")
       ? fromCache().then((hit) => hit || fromNetwork())
-      : fromNetwork().catch(() => fromCache().then((hit) => hit || Response.error()))
+      : fromNetwork().catch(offline)
   );
 });

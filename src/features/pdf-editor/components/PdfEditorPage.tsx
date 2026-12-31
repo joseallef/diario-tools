@@ -1,5 +1,6 @@
 "use client";
 
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { PrivacyTrust } from "@/components/PrivacyTrust";
 import { Button } from "@/components/ui/button";
 import { Dropzone } from "@/features/file-upload/Dropzone";
@@ -18,13 +19,13 @@ function EditorLoader() {
   );
 }
 
-const PdfViewer = dynamic(
-  () => import("@/features/pdf-editor/components/PdfViewer").then((mod) => mod.PdfViewer),
-  {
-    ssr: false,
-    loading: EditorLoader,
-  }
-);
+const loadPdfViewer = () =>
+  import("@/features/pdf-editor/components/PdfViewer").then((mod) => mod.PdfViewer);
+
+const PdfViewer = dynamic(loadPdfViewer, {
+  ssr: false,
+  loading: EditorLoader,
+});
 
 export function PdfEditorPage() {
   const { file, isDigitallySigned, reset } = useEditorStore();
@@ -32,6 +33,7 @@ export function PdfEditorPage() {
 
   return (
     <div className="flex w-full flex-col items-center p-4 md:p-12">
+      <OfflineSupport loadEditor={loadPdfViewer} />
       <div className="mb-6 flex w-full max-w-3xl flex-col items-center gap-3 text-center">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {t("title")}

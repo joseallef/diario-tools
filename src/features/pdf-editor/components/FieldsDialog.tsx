@@ -23,7 +23,7 @@ import {
   trimTransparentPng,
 } from "@/features/pdf-editor/utils/signatureImage";
 import { TextCursorInput } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 type Kind = "date" | "text" | "initials";
@@ -41,17 +41,26 @@ const today = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
 
+/** "2026-12-30" as 30/12/2026, or as Dec 30, 2026 in English, where day/month order is ambiguous. */
+const formatDate = (iso: string, locale: string) => {
+  if (locale !== "en") return iso.split("-").reverse().join("/");
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(iso)
+  );
+};
+
 export function FieldsDialog({ onConfirm }: FieldsDialogProps) {
   const t = useTranslations("FieldsDialog");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(today);
   const [text, setText] = useState("");
   const [initials, setInitials] = useState("");
 
   const insert = async (kind: Kind) => {
-    const value =
-      kind === "date" ? date.split("-").reverse().join("/") : kind === "text" ? text : initials;
-    if (!value.trim()) return;
+    const typed = { date, text, initials }[kind];
+    if (!typed.trim()) return;
+    const value = kind === "date" ? formatDate(typed, locale) : typed;
     const font = getSignatureFont(DEFAULT_SIGNATURE_FONT);
     const rendered =
       kind === "initials"
