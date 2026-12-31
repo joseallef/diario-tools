@@ -41,12 +41,13 @@ export class EditorPage {
 
   /** Clica na página, em frações (0–1) da largura e da altura. */
   async place(x: number, y: number) {
+    const before = await this.items.count();
     await expect(this.page.getByText("Clique em qualquer lugar da página")).toBeVisible();
     const sheet = this.page.locator(".react-pdf__Page");
     const box = await sheet.boundingBox();
     if (!box) throw new Error("página do PDF não está visível");
     await sheet.click({ position: { x: box.width * x, y: box.height * y } });
-    await expect(this.items).toHaveCount(1);
+    await expect(this.items).toHaveCount(before + 1);
   }
 
   /** Posição do item na tela, nas mesmas frações que `readPdf` devolve. */
