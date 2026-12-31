@@ -79,7 +79,6 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
   }, []);
 
   const strokeWidthRef = useRef(strokeWidth);
-  strokeWidthRef.current = strokeWidth;
 
   const initPad = useCallback(() => {
     const canvas = canvasRef.current;
@@ -131,6 +130,7 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
   }, [open, activeTab, initPad, destroyPad]);
 
   useEffect(() => {
+    strokeWidthRef.current = strokeWidth;
     if (signaturePadRef.current) {
       signaturePadRef.current.minWidth = strokeOptions[strokeWidth].minWidth;
       signaturePadRef.current.maxWidth = strokeOptions[strokeWidth].maxWidth;

@@ -14,6 +14,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -30,26 +31,33 @@ type ConsentContextValue = {
   savePreferences: (analytics: boolean) => void;
 };
 
+const subscribeToNothing = () => () => {};
+
 const ConsentContext = createContext<ConsentContextValue | null>(null);
 
 export function ConsentProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(false);
-  const [consent, setConsent] = useState<ConsentState | null>(null);
+  // False on the server and while hydrating, true right after.
+  const ready = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false
+  );
+  const stored = useMemo(() => (ready ? readConsent() : null), [ready]);
+  /** Choice made on this visit; it wins over the stored one */
+  const [chosen, setChosen] = useState<ConsentState | null>(null);
+  const consent = chosen ?? stored;
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
   useEffect(() => {
-    const stored = readConsent();
-    setConsent(stored);
-    setReady(true);
     if (stored) {
       applyGtagConsent(stored.analytics);
     }
-  }, []);
+  }, [stored]);
 
   const persist = useCallback((analytics: boolean) => {
     const next = createConsent(analytics);
     writeConsent(next);
-    setConsent(next);
+    setChosen(next);
     applyGtagConsent(analytics);
     setPreferencesOpen(false);
   }, []);

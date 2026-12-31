@@ -4,37 +4,25 @@ import { useConsent } from "@/components/consent/ConsentProvider";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/routing";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function CookieBanner() {
-  const t = useTranslations("CookieConsent");
-  const {
-    ready,
-    consent,
-    preferencesOpen,
-    closePreferences,
-    acceptAll,
-    rejectOptional,
-    savePreferences,
-  } = useConsent();
-
-  const [customizing, setCustomizing] = useState(false);
-  const [analyticsDraft, setAnalyticsDraft] = useState(false);
+  const { ready, consent, preferencesOpen } = useConsent();
 
   const needsChoice = ready && consent === null;
-  const show = needsChoice || preferencesOpen;
+  if (!needsChoice && !preferencesOpen) return null;
 
-  useEffect(() => {
-    if (preferencesOpen) {
-      setCustomizing(true);
-      setAnalyticsDraft(consent?.analytics ?? false);
-    } else if (needsChoice) {
-      setCustomizing(false);
-      setAnalyticsDraft(false);
-    }
-  }, [preferencesOpen, consent, needsChoice]);
+  // The key starts the panel afresh each time it opens for a different reason.
+  return <CookiePanel key={preferencesOpen ? "preferences" : "choice"} />;
+}
 
-  if (!show) return null;
+function CookiePanel() {
+  const t = useTranslations("CookieConsent");
+  const { consent, preferencesOpen, closePreferences, acceptAll, rejectOptional, savePreferences } =
+    useConsent();
+
+  const [customizing, setCustomizing] = useState(preferencesOpen);
+  const [analyticsDraft, setAnalyticsDraft] = useState(consent?.analytics ?? false);
 
   const showDetails = customizing || preferencesOpen;
 
