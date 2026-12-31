@@ -16,5 +16,8 @@ export function ConsentAnalytics() {
     return null;
   }
 
-  return <GoogleAnalytics gaId={gaId} />;
+  // O nonce que vale é o do documento aberto: ao trocar de idioma sem recarregar, o do servidor muda.
+  const nonce = document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce;
+
+  return <GoogleAnalytics gaId={gaId} nonce={nonce} />;
 }

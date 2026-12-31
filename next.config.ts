@@ -1,10 +1,14 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
+import { WORKER_CSP } from "./src/lib/csp";
 
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // O `next dev` escreveria instruções no AGENTS.md. As regras do projeto quem escreve somos nós.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       {
@@ -19,6 +23,10 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...["/_next/static/:path*", "/sw.js"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy", value: WORKER_CSP }],
+      })),
       {
         source: "/sitemap.xml",
         headers: [

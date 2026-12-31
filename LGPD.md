@@ -2,7 +2,7 @@
 
 Documento de requisitos e backlog de conformidade com a **Lei nº 13.709/2018 (LGPD)**, elaborado sob a perspectiva de especialista em proteção de dados aplicado ao produto **AssinarPDF** (Lugar Certo).
 
-**Última revisão:** julho de 2026  
+**Última revisão:** dezembro de 2026  
 **Escopo:** estado atual (MVP local-first + GA4) e fases previstas em `ROADMAP.md` / `MONETIZATION.md`.
 
 ---
@@ -20,7 +20,7 @@ Ainda assim, **há tratamento de dados pessoais**:
 | Preferência de tema (`next-themes`)  | Preferência no dispositivo                            | Não necessariamente “dado pessoal” isolado; tratar como armazenamento local            |
 | Conteúdo do PDF / nome na assinatura | Pode ser dado pessoal                                 | Tratamento **pelo titular no próprio dispositivo** — controlador não recebe o conteúdo |
 
-**Lacuna crítica atual:** o GA4 carrega sem banner de consentimento / CMP, enquanto a política de privacidade já admite cookies do Analytics. O `SECURITY.md` antigo (“não precisa de banner”) está **desatualizado** em relação a essa realidade.
+**Situação do GA4:** só carrega depois do aceite no banner. As pendências estão no §5.
 
 ---
 
@@ -46,25 +46,25 @@ Ainda assim, **há tratamento de dados pessoais**:
 
 ### 3.1 Já existe no produto
 
-| #   | Tratamento                                 | Local              | Enviado a terceiros? | Status LGPD                                                          |
-| :-- | :----------------------------------------- | :----------------- | :------------------- | :------------------------------------------------------------------- |
-| A   | PDF + assinatura em memória (Zustand)      | Navegador          | Não                  | Adequado (local-first)                                               |
-| B   | Logs de acesso HTTP                        | Infra              | Operador de hosting  | Divulgado na política; falta retenção documentada                    |
-| C   | Google Analytics 4                         | Browser → Google   | Sim (se aceito)      | CMP + Consent Mode + gate do script                                  |
-| D   | Páginas `/privacidade` e `/termos` (pt/en) | Site               | —                    | Existe; precisa enriquecer (ver §5)                                  |
-| E   | Preferência de tema                        | localStorage (lib) | Não                  | Baixo risco; mencionar na política se cookies/storage forem listados |
+| #   | Tratamento                                                      | Local              | Enviado a terceiros? | Status LGPD                                                          |
+| :-- | :-------------------------------------------------------------- | :----------------- | :------------------- | :------------------------------------------------------------------- |
+| A   | PDF + assinatura em memória (Zustand)                           | Navegador          | Não                  | Adequado (local-first)                                               |
+| B   | Logs de acesso HTTP                                             | Infra              | Operador de hosting  | Divulgado na política; falta retenção documentada                    |
+| C   | Google Analytics 4                                              | Browser → Google   | Sim (se aceito)      | CMP + Consent Mode + gate do script                                  |
+| D   | Páginas `/privacidade` e `/termos` (pt/en)                      | Site               | —                    | Existe; precisa enriquecer (ver §5)                                  |
+| E   | Preferência de tema                                             | localStorage (lib) | Não                  | Baixo risco; mencionar na política se cookies/storage forem listados |
+| F   | Assinatura salva, só se a pessoa marcar “Salvar neste aparelho” | localStorage       | Não                  | Opt-in, descrita na política e apagável na própria janela            |
 
 ### 3.2 Planejado (impacta LGPD ao implementar)
 
-| #   | Feature                                | Impacto                                               | Antes de liberar                                       |
-| :-- | :------------------------------------- | :---------------------------------------------------- | :----------------------------------------------------- |
-| F   | Assinatura em `localStorage` (Fase 2)  | Dado biométrico-visual / identificação no dispositivo | Transparência + controle “apagar assinatura salva”     |
-| G   | Sentry (erros client)                  | Pode capturar PII em stack/URL/user                   | Scrubbing, DPA, base legal, opt-in se cookies/storage  |
-| H   | Login / conta                          | Cadastro (e-mail, id)                                 | Política, bases legais, exclusão de conta, minimização |
-| I   | Cloud save / histórico                 | Armazenamento de docs ou metadados                    | RIPD, criptografia, retenção, exportação/exclusão      |
-| J   | Trilha de auditoria (hash + timestamp) | Metadados do documento                                | Finalidade clara; não confundir com ICP-Brasil         |
-| K   | Ads no free                            | Cookies de publicidade                                | Consentimento granular (marketing)                     |
-| L   | Pagamentos (Stripe etc.)               | Dados financeiros via operador                        | DPA + política de cobrança                             |
+| #   | Feature                                | Impacto                             | Antes de liberar                                       |
+| :-- | :------------------------------------- | :---------------------------------- | :----------------------------------------------------- |
+| G   | Sentry (erros client)                  | Pode capturar PII em stack/URL/user | Scrubbing, DPA, base legal, opt-in se cookies/storage  |
+| H   | Login / conta                          | Cadastro (e-mail, id)               | Política, bases legais, exclusão de conta, minimização |
+| I   | Cloud save / histórico                 | Armazenamento de docs ou metadados  | RIPD, criptografia, retenção, exportação/exclusão      |
+| J   | Trilha de auditoria (hash + timestamp) | Metadados do documento              | Finalidade clara; não confundir com ICP-Brasil         |
+| K   | Ads no free                            | Cookies de publicidade              | Consentimento granular (marketing)                     |
+| L   | Pagamentos (Stripe etc.)               | Dados financeiros via operador      | DPA + política de cobrança                             |
 
 ---
 
@@ -117,30 +117,29 @@ Prioridade: **P0** = risco/compliance imediato · **P1** = reforço esperado · 
 
 ### P1 — Segurança e governança técnica
 
-- [ ] Revisar cabeçalhos (`next.config.ts`) e manter CSP progressiva (hoje há headers básicos).
+- [x] Cabeçalhos de segurança (`next.config.ts`) e CSP (`src/lib/csp.ts`): a página só se comunica com o próprio site e, se configurado, com o Google Analytics.
 - [ ] Documentar retenção de logs no provedor (ex.: quantos dias a Vercel retém).
 - [ ] Inventário de cookies/storage reais (theme, locale, consent, GA `_ga` / `_gid`).
-- [ ] Garantir que o limite de **50 MB** anunciado está de fato enforced no upload (política e UX alinhadas ao código).
+- [x] Limite de **50 MB** anunciado é aplicado no upload, com teste.
 - [ ] Processo de **notificação de incidente** (art. 48): quem decide, em quanto tempo avisa ANPD/titulares se houver risco relevante.
 - [ ] Checklist pré-merge para features que tocam dados (“privacy by design”).
 
 ### P1 — UX de privacidade no produto
 
 - [ ] Manter e reforçar comunicação local-first (`PrivacyTrust`) — coerente com a realidade técnica.
-- [ ] Ao salvar assinatura em `localStorage`: aviso + botão “Apagar dados salvos neste aparelho”.
-- [ ] Preferências de cookies acessíveis sem enterrar só no primeiro acesso.
+- [x] Ao salvar assinatura em `localStorage`: aviso + botão “Apagar”.
+- [x] Preferências de cookies acessíveis a qualquer momento, no rodapé.
 
 ### P2 — Preparação para fases futuras
 
-| Feature futura                 | Requisitos LGPD antes do ship                                                                                           |
-| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
-| **localStorage de assinatura** | Transparência; exclusão fácil; não enviar ao servidor “por acidente”                                                    |
-| **Sentry**                     | `beforeSend` scrubbing (PII, querystrings); DPA; sem PII em breadcrumbs; avaliar consentimento                          |
-| **Login**                      | Minimização; verificação de e-mail; exclusão de conta (art. 18); política atualizada; hash/senha via provedor confiável |
-| **Cloud / histórico**          | Criptografia em trânsito e em repouso; retenção; export; delete; RIPD se alto volume/risco                              |
-| **Auditoria (hash + tempo)**   | Finalidade limitada; não armazenar PDF se não for necessário                                                            |
-| **Ads**                        | Consentimento de marketing separado; sem ads comportamentais sem opt-in                                                 |
-| **Pagamentos**                 | Operador PCI-compliant; não armazenar PAN no app                                                                        |
+| Feature futura               | Requisitos LGPD antes do ship                                                                                           |
+| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| **Sentry**                   | `beforeSend` scrubbing (PII, querystrings); DPA; sem PII em breadcrumbs; avaliar consentimento                          |
+| **Login**                    | Minimização; verificação de e-mail; exclusão de conta (art. 18); política atualizada; hash/senha via provedor confiável |
+| **Cloud / histórico**        | Criptografia em trânsito e em repouso; retenção; export; delete; RIPD se alto volume/risco                              |
+| **Auditoria (hash + tempo)** | Finalidade limitada; não armazenar PDF se não for necessário                                                            |
+| **Ads**                      | Consentimento de marketing separado; sem ads comportamentais sem opt-in                                                 |
+| **Pagamentos**               | Operador PCI-compliant; não armazenar PAN no app                                                                        |
 
 ---
 
@@ -180,6 +179,7 @@ A aplicação só deve ser considerada “em linha com o essencial LGPD para o e
 | `src/app/[locale]/layout.tsx`      | ConsentProvider + CookieBanner + ConsentAnalytics            |
 | `src/components/consent/*`         | CMP, gate do GA, persistência                                |
 | `src/lib/consent.ts`               | Storage + `gtag('consent','update')`                         |
+| `src/lib/csp.ts` + `src/proxy.ts`  | CSP: para onde a página pode mandar dados                    |
 | `src/app/[locale]/privacidade/`    | Política de privacidade                                      |
 | `src/app/[locale]/termos/`         | Termos de uso                                                |
 | `src/messages/pt.json` / `en.json` | Textos legais + CookieConsent                                |
@@ -197,7 +197,7 @@ A aplicação só deve ser considerada “em linha com o essencial LGPD para o e
 1. **CMP + gate do GA** (P0)
 2. **Contato + seção de direitos** na política (P0)
 3. **ROPA + retenção de logs + DPA Google/host** (organização)
-4. **Controles locais** para `localStorage` de assinatura (junto com a feature da Fase 2)
+4. ~~**Controles locais** para `localStorage` de assinatura~~ (feito)
 5. **Playbook de incidente** + checklist de privacy by design no PR
 6. Antes de login/cloud: RIPD + exclusão/portabilidade no produto
 

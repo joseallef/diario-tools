@@ -1,5 +1,7 @@
 import { siteConfig } from "@/config/site";
+import { NONCE_HEADER } from "@/lib/csp";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Script from "next/script";
 
 export const metadata: Metadata = {
@@ -34,14 +36,16 @@ gtag('consent', 'default', {
 `;
 
 /** Root shell — html/body live in `[locale]/layout` for i18n. */
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+
   return (
     <>
-      <Script id="ga-consent-default" strategy="beforeInteractive">
+      <Script id="ga-consent-default" strategy="beforeInteractive" nonce={nonce}>
         {CONSENT_DEFAULT_SCRIPT}
       </Script>
       {children}

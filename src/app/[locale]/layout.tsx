@@ -5,11 +5,13 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Toaster } from "@/components/ui/sonner";
 import { getLanguageAlternates, getLocaleUrl, getOgLocale, siteConfig } from "@/config/site";
+import { NONCE_HEADER } from "@/lib/csp";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { ThemeProvider } from "next-themes";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
 import "../globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -103,12 +105,13 @@ export default async function RootLayout({
 }>) {
   const { locale } = await params;
   const messages = await getMessages();
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className={`${inter.className} antialiased min-h-screen flex flex-col`}>
         <NextIntlClientProvider messages={messages}>
-          <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+          <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} nonce={nonce}>
             <ConsentProvider>
               <Header />
               <div className="flex-1">{children}</div>

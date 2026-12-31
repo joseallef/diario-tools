@@ -93,7 +93,19 @@ export class EditorPage {
   }
 }
 
-export const test = base.extend<{ editor: EditorPage }>({
+export const test = base.extend<{ editor: EditorPage; blocked: string[] }>({
+  /** O que a CSP barrou. Todo teste falha se sobrar algo aqui: a política quebrou o app. */
+  blocked: [
+    async ({ page }, provide) => {
+      const blocked: string[] = [];
+      page.on("console", (message) => {
+        if (/Content Security Policy/i.test(message.text())) blocked.push(message.text());
+      });
+      await provide(blocked);
+      expect(blocked, "bloqueado pela CSP").toEqual([]);
+    },
+    { auto: true },
+  ],
   editor: async ({ page }, provide) => {
     await provide(new EditorPage(page));
   },
