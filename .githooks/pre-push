@@ -22,4 +22,5 @@ done
 [ "$pushes" = 1 ] || exit 0
 
 . ./.githooks/run.sh
+node scripts/review.mjs --check || exit 1
 exec npm run --silent check

@@ -44,4 +44,13 @@ Regras deste projeto, para pessoas e agentes. O que não está aqui segue as boa
 - Formatação é do Prettier (`npm run format`), não à mão.
 - Mexeu no editor, em consentimento ou no uso offline? Rode `npm run test:e2e`.
 - Trabalhe em branch e abra PR; o hook barra push direto na `main`. Não pule os hooks (`--no-verify`).
+- **Todo push passa antes pelo revisor**, seja qual for o agente ou a ferramenta. Ver abaixo.
 - Commits em português, no padrão `feat:`, `fix:`, `refactor:`, `style:`, `docs:`, `chore:`.
+
+## Revisor obrigatório
+
+1. Faça o commit e rode `npm run revisar`. Outra sessão, que só lê, julga a branch pelas regras de [docs/REVISOR.md](./docs/REVISOR.md).
+2. **Aprovou:** pode fazer o push. **Reprovou:** volte, corrija tudo o que foi apontado, faça o commit e revise de novo.
+3. Discorda de um ponto? Explique o motivo na mensagem de commit e revise de novo. Após três reprovações, pare e leve o caso ao responsável pelo projeto.
+
+O hook de push confere o veredito, que vale só para aquele conteúdo: qualquer mudança pede nova revisão. Nunca crie ou edite o veredito à mão, nem altere o revisor para passar. Aprovação do revisor não dispensa a autorização da pessoa para fazer o push, nem o CI.
