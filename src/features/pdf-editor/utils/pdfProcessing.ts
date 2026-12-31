@@ -35,16 +35,19 @@ function toPdfPoint(
   }
 }
 
-export type PdfInspection = { error: "protected" | "invalid" } | { error: null; isSigned: boolean };
+export type PdfInspection =
+  | { error: "protected" | "invalid" }
+  | { error: null; isSigned: boolean; pageCount: number };
 
 /** Checks, before editing, whether the file can be saved and already carries a digital signature. */
 export async function inspectPdf(fileBuffer: ArrayBuffer): Promise<PdfInspection> {
   const raw = new TextDecoder("latin1").decode(fileBuffer);
+  let pageCount: number;
   try {
     const pdfDoc = await PDFDocument.load(fileBuffer.slice(0), {
       parseSpeed: ParseSpeeds.Fastest,
     });
-    pdfDoc.getPageCount();
+    pageCount = pdfDoc.getPageCount();
   } catch {
     // pdf-lib's ES5 build breaks `instanceof EncryptedPDFError`, so look for the trailer's
     // /Encrypt entry, which is always readable in the raw bytes.
@@ -52,7 +55,7 @@ export async function inspectPdf(fileBuffer: ArrayBuffer): Promise<PdfInspection
     return { error: isEncrypted ? "protected" : "invalid" };
   }
   // A signature dictionary is never compressed: its /ByteRange is readable in the raw bytes.
-  return { error: null, isSigned: /\/ByteRange\s*\[/.test(raw) };
+  return { error: null, isSigned: /\/ByteRange\s*\[/.test(raw), pageCount };
 }
 
 /**
@@ -86,8 +89,8 @@ export async function burnSignaturesIntoPdf(
       embedCache.set(sig.content, signatureImage);
     }
 
-    const width = clamp(sig.width, 0.02, 1) * viewWidth;
-    const height = clamp(sig.height, 0.02, 1) * viewHeight;
+    const width = clamp(sig.width, 0.005, 1) * viewWidth;
+    const height = clamp(sig.height, 0.005, 1) * viewHeight;
     const center = toPdfPoint(
       clamp(sig.x, 0, 1) * viewWidth + width / 2,
       clamp(sig.y, 0, 1) * viewHeight + height / 2,
