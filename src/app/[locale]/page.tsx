@@ -1,8 +1,9 @@
 import { JsonLd } from "@/components/seo/JsonLd";
-import { getLanguageAlternates, getLocaleUrl, siteConfig } from "@/config/site";
+import { getLocaleUrl, siteConfig } from "@/config/site";
 import { guides } from "@/content/guides";
 import { PdfEditorPage } from "@/features/pdf-editor/components/PdfEditorPage";
 import { Link } from "@/i18n/routing";
+import { buildPageMetadata } from "@/lib/seo-metadata";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
@@ -16,21 +17,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "HomePage.seo" });
-  const canonical = getLocaleUrl(locale);
 
-  return {
+  return buildPageMetadata({
+    locale,
+    path: "",
     title: t("title"),
     description: t("description"),
-    alternates: {
-      canonical,
-      languages: getLanguageAlternates(),
-    },
-    openGraph: {
-      title: t("ogTitle"),
-      description: t("ogDescription"),
-      url: canonical,
-    },
-  };
+    ogTitle: t("ogTitle"),
+    ogDescription: t("ogDescription"),
+    ogType: "website",
+  });
 }
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
