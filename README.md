@@ -34,7 +34,7 @@ npm run test:e2e   # testes no navegador, sobre o build de produção
 npm run format     # corrige a formatação
 ```
 
-O `npm install` ativa os hooks do git: o commit verifica os arquivos em stage, e o push roda o `check` e bloqueia envio direto para a `main`. O CI repete tudo em cada PR, com busca de segredos, vulnerabilidades, build e testes no navegador.
+O `npm install` ativa os hooks do git: o commit verifica os arquivos em stage, e o push exige a aprovação do revisor (`npm run revisar`, que usa o Claude Code), roda o `check` e bloqueia envio direto para a `main`. O CI repete o `check` em cada PR, com busca de segredos, vulnerabilidades, build e testes no navegador.
 
 Na primeira vez, instale o navegador dos testes: `npx playwright install chromium`. Regras do projeto em [AGENTS.md](./AGENTS.md).
 
