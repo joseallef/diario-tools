@@ -46,6 +46,7 @@
     "zustand": "^5.0.10"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^0.1.100",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.5",
