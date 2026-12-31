@@ -1,5 +1,13 @@
 /** PDFs de teste e leitura do resultado. Usado pelos testes unitários e pelos e2e. */
-import { PDFDocument, StandardFonts, degrees } from "pdf-lib";
+import { createCanvas } from "@napi-rs/canvas";
+import {
+  PDFDocument,
+  StandardFonts,
+  degrees,
+  PDFString,
+  type PDFForm,
+  type PDFPage,
+} from "pdf-lib";
 import { getDocument, OPS, Util } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export interface PageSpec {
@@ -52,6 +60,34 @@ export async function createPdf(pages: PageSpec[] = [{}], label = "P"): Promise<
     page.drawText(`${label}${index + 1}`, { x: size[0] / 2, y: size[1] / 2, size: 8, font });
   });
   return Buffer.from(await doc.save({ useObjectStreams: false }));
+}
+
+/** PDF com formulário: `fill` recebe as páginas já criadas e desenha os campos. */
+export async function createFormPdf(
+  fill: (form: PDFForm, pages: PDFPage[], doc: PDFDocument) => void,
+  specs: PageSpec[] = [{}]
+): Promise<Buffer> {
+  const doc = await PDFDocument.load(await createPdf(specs));
+  fill(doc.getForm(), doc.getPages(), doc);
+  return Buffer.from(await doc.save({ useObjectStreams: false }));
+}
+
+/** Campo de assinatura digital ainda vazio, que o pdf-lib não sabe criar. */
+export function addSignatureField(doc: PDFDocument, page: PDFPage, name: string) {
+  const { context } = doc;
+  const field = context.register(
+    context.obj({
+      Type: "Annot",
+      Subtype: "Widget",
+      FT: "Sig",
+      T: PDFString.of(name),
+      Rect: [50, 50, 250, 100],
+      F: 4,
+      P: page.ref,
+    })
+  );
+  page.node.addAnnot(field);
+  doc.getForm().acroForm.addField(field);
 }
 
 /** Basta a entrada /Encrypt no trailer: é ela que o app e o pdf-lib procuram. */
@@ -128,4 +164,30 @@ export async function readPdf(bytes: Uint8Array): Promise<PageResult[]> {
   }
   await task.destroy();
   return pages;
+}
+
+export interface RenderedPage {
+  /** Cor [r, g, b] num ponto, em frações (0–1) da página */
+  colorAt: (x: number, y: number) => number[];
+  pixels: Uint8ClampedArray;
+}
+
+/** Desenha uma página, com os campos de formulário, como um leitor de PDF a mostra. */
+export async function renderPage(bytes: Uint8Array, number = 1): Promise<RenderedPage> {
+  const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
+  const page = await (await task.promise).getPage(number);
+  const viewport = page.getViewport({ scale: 1 });
+  const canvas = createCanvas(viewport.width, viewport.height);
+  await page.render({ canvas: canvas as unknown as HTMLCanvasElement, viewport }).promise;
+  const { data, width, height } = canvas
+    .getContext("2d")
+    .getImageData(0, 0, canvas.width, canvas.height);
+  await task.destroy();
+  return {
+    pixels: data,
+    colorAt: (x, y) => {
+      const start = (Math.floor(y * height) * width + Math.floor(x * width)) * 4;
+      return [...data.slice(start, start + 3)];
+    },
+  };
 }
