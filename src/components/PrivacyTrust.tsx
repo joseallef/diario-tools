@@ -58,10 +58,7 @@ export function PrivacyTrust() {
           <p className="text-xs leading-relaxed text-muted-foreground">{t("popoverBody")}</p>
           <ul className="mt-3 space-y-2">
             {points.map((point) => (
-              <li
-                key={point}
-                className="flex gap-2 text-xs leading-snug text-muted-foreground"
-              >
+              <li key={point} className="flex gap-2 text-xs leading-snug text-muted-foreground">
                 <span
                   className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200"
                   aria-hidden

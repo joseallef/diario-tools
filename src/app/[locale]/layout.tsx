@@ -4,12 +4,7 @@ import { CookieBanner } from "@/components/consent/CookieBanner";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Toaster } from "@/components/ui/sonner";
-import {
-  getLanguageAlternates,
-  getLocaleUrl,
-  getOgLocale,
-  siteConfig,
-} from "@/config/site";
+import { getLanguageAlternates, getLocaleUrl, getOgLocale, siteConfig } from "@/config/site";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -27,8 +22,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "HomePage.seo" });
   const canonical = getLocaleUrl(locale);
-  const keywords =
-    locale === "en" ? [...siteConfig.keywords.en] : [...siteConfig.keywords.pt];
+  const keywords = locale === "en" ? [...siteConfig.keywords.en] : [...siteConfig.keywords.pt];
 
   return {
     metadataBase: new URL(siteConfig.url),

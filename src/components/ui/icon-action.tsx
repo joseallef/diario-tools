@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
@@ -75,9 +70,7 @@ export function IconAction({
         >
           <p className="text-xs font-semibold leading-tight">{label}</p>
           {hint ? (
-            <p className="mt-0.5 text-[10px] font-normal leading-snug text-background/75">
-              {hint}
-            </p>
+            <p className="mt-0.5 text-[10px] font-normal leading-snug text-background/75">{hint}</p>
           ) : null}
         </TooltipContent>
       </Tooltip>
@@ -93,12 +86,7 @@ type HandleTooltipProps = {
 };
 
 /** Tooltip wrapper for non-button handles (resize corners, etc.). */
-export function HandleTooltip({
-  label,
-  hint,
-  side = "top",
-  children,
-}: HandleTooltipProps) {
+export function HandleTooltip({ label, hint, side = "top", children }: HandleTooltipProps) {
   return (
     <TooltipProvider delayDuration={320}>
       <Tooltip>
@@ -110,9 +98,7 @@ export function HandleTooltip({
         >
           <p className="text-xs font-semibold leading-tight">{label}</p>
           {hint ? (
-            <p className="mt-0.5 text-[10px] font-normal leading-snug text-background/75">
-              {hint}
-            </p>
+            <p className="mt-0.5 text-[10px] font-normal leading-snug text-background/75">{hint}</p>
           ) : null}
         </TooltipContent>
       </Tooltip>

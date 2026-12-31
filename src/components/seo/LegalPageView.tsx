@@ -80,10 +80,7 @@ export async function LegalPageView({ locale, pageKey, path }: LegalPageViewProp
     <>
       <JsonLd data={jsonLd} />
       <ContentPage
-        breadcrumb={[
-          { label: tNav("breadcrumbHome"), href: "/" },
-          { label: t("title") },
-        ]}
+        breadcrumb={[{ label: tNav("breadcrumbHome"), href: "/" }, { label: t("title") }]}
         title={t("title")}
         intro={interpolate(t("intro"))}
         meta={t("updated")}

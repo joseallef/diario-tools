@@ -427,6 +427,7 @@
     }
   },
   "PdfEditorPage": {
+    "signedWarning": "Atenção: este PDF já tem assinatura digital. Adicionar uma assinatura aqui altera o arquivo e pode invalidar a assinatura existente.",
     "title": "Assinar PDF online grátis",
     "subtitle": "Sem cadastro. Seu arquivo não é enviado pela internet — a assinatura acontece no seu aparelho.",
     "loading": "Carregando editor...",
@@ -500,7 +501,10 @@
     "maxSize": "Arquivos de até 50 MB",
     "errorType": "Por favor, selecione apenas arquivos PDF.",
     "successUpload": "PDF pronto para assinar!",
-    "errorRead": "Não foi possível ler o arquivo."
+    "errorRead": "Não foi possível ler o arquivo.",
+    "errorProtected": "Este PDF está protegido por senha ou criptografia. Remova a proteção e envie novamente.",
+    "errorInvalid": "Não foi possível abrir este PDF. O arquivo pode estar corrompido.",
+    "errorSize": "O arquivo passa de 50 MB."
   },
   "PrivacyTrust": {
     "badge": "Seu PDF fica no seu aparelho",

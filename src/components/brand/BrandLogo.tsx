@@ -64,10 +64,7 @@ export function BrandLogo({ className }: { className?: string }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M42.2 37.6 45.4 34.8a1.15 1.15 0 0 1 1.6 1.6l-2.8 3.2-2.35-.65Z"
-        fill="#0f766e"
-      />
+      <path d="M42.2 37.6 45.4 34.8a1.15 1.15 0 0 1 1.6 1.6l-2.8 3.2-2.35-.65Z" fill="#0f766e" />
     </svg>
   );
 }

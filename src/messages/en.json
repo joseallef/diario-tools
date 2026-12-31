@@ -427,6 +427,7 @@
     }
   },
   "PdfEditorPage": {
+    "signedWarning": "Warning: this PDF is already digitally signed. Adding a signature here changes the file and may invalidate the existing one.",
     "title": "Sign a PDF online for free",
     "subtitle": "No signup. Your file is not sent over the internet — signing happens on your device.",
     "loading": "Loading editor...",
@@ -500,7 +501,10 @@
     "maxSize": "Files up to 50 MB",
     "errorType": "Please select PDF files only.",
     "successUpload": "PDF ready to sign!",
-    "errorRead": "Could not read the file."
+    "errorRead": "Could not read the file.",
+    "errorProtected": "This PDF is password-protected or encrypted. Remove the protection and try again.",
+    "errorInvalid": "This PDF could not be opened. The file may be corrupted.",
+    "errorSize": "The file is larger than 50 MB."
   },
   "PrivacyTrust": {
     "badge": "Your PDF stays on your device",

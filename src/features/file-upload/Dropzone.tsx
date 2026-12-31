@@ -1,6 +1,8 @@
 "use client";
 
 import { Card } from "@/components/ui/card";
+import { inspectPdf } from "@/features/pdf-editor/utils/pdfProcessing";
+import { PLAN_LIMITS } from "@/features/subscription/config/plans";
 import { useEditorStore } from "@/features/pdf-editor/store/editorStore";
 import { cn } from "@/lib/utils";
 import { File as FileIcon, Upload } from "lucide-react";
@@ -25,7 +27,12 @@ export function Dropzone() {
 
       try {
         const buffer = await file.arrayBuffer();
-        setFile(file, buffer);
+        const inspection = await inspectPdf(buffer);
+        if (inspection.error) {
+          toast.error(t(inspection.error === "protected" ? "errorProtected" : "errorInvalid"));
+          return;
+        }
+        setFile(file, buffer, inspection.isSigned);
         toast.success(t("successUpload"));
       } catch {
         toast.error(t("errorRead"));
@@ -36,6 +43,11 @@ export function Dropzone() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    maxSize: PLAN_LIMITS.free.maxFileSize,
+    onDropRejected: (rejections) => {
+      const tooLarge = rejections[0]?.errors.some((e) => e.code === "file-too-large");
+      toast.error(t(tooLarge ? "errorSize" : "errorType"));
+    },
     accept: { "application/pdf": [".pdf"] },
     multiple: false,
   });
