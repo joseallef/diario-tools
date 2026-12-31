@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "standards": "node scripts/check-standards.mjs",
+    "check": "npm run standards && npm run format:check && npm run lint && npm run typecheck",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "dependencies": {
     "@next/third-parties": "^16.2.10",
