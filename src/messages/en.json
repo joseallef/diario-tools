@@ -428,7 +428,6 @@
     }
   },
   "PdfEditorPage": {
-    "signedWarning": "Warning: this PDF is already digitally signed. Adding a signature here changes the file and may invalidate the existing one.",
     "title": "Sign a PDF online for free",
     "subtitle": "No signup. Your file is not sent over the internet — signing happens on your device.",
     "loading": "Loading editor...",
@@ -662,5 +661,21 @@
     "tooLarge": "The result is larger than 50 MB.",
     "itemsRemoved": "Items on deleted or rotated pages were removed.",
     "error": "Could not organize the pages."
+  },
+  "XrayPanel": {
+    "title": "PDF X-ray",
+    "reading": "Reading the document...",
+    "summary": "{count, plural, =0 {Nothing pending} one {# thing to check} other {# things to check}}",
+    "digitallySigned": "This PDF is already digitally signed. Adding a signature here changes the file and may invalidate the existing one.",
+    "unsignedPages": "{total, plural, one {{count, plural, =0 {You have placed a signature or initials on the page.} other {The page has no signature or initials placed here yet.}}} other {{count, plural, =0 {You have placed a signature or initials on every page.} one {# of {total} pages has no signature or initials placed here yet.} other {# of {total} pages have no signature or initials placed here yet.}}}}",
+    "emptyFields": "{count, plural, =0 {No empty form fields.} one {# empty form field.} other {# empty form fields.}}",
+    "fieldsFailed": "The form fields in this PDF could not be checked.",
+    "page": "Pg. {page}",
+    "pages": "Pgs. {first} to {last}",
+    "showAll": "Show all ({count})",
+    "required": "required",
+    "signatureField": "Signature",
+    "unnamedField": "Unnamed field",
+    "limits": "The X-ray does not recognize initials already drawn or scanned into the PDF, or blank lines that are not form fields. Check the document before sending it."
   }
 }
