@@ -9,6 +9,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 type Corner = "nw" | "ne" | "sw" | "se";
 type TransformMode = "none" | "drag" | "resize" | "rotate";
 
+type Placement = Pick<Signature, "x" | "y" | "width" | "height">;
+
 interface DraggableSignatureProps {
   signature: Signature;
   pageWidth: number;
@@ -86,13 +88,16 @@ export function DraggableSignature({
   const { removeSignature, updateSignature, setSelectedSignatureId, numPages } = useEditorStore();
   const t = useTranslations("PdfEditorPage.viewer.transform");
 
-  const [norm, setNorm] = useState({
+  // The store holds the placement; these override it only while a gesture is under way.
+  const [draftNorm, setDraftNorm] = useState<Placement | null>(null);
+  const [draftRotation, setDraftRotation] = useState<number | null>(null);
+  const norm: Placement = draftNorm ?? {
     x: signature.x,
     y: signature.y,
     width: signature.width,
     height: signature.height,
-  });
-  const [rotation, setRotation] = useState(signature.rotation ?? 0);
+  };
+  const rotation = draftRotation ?? signature.rotation ?? 0;
   const [mode, setMode] = useState<TransformMode>("none");
   const [activeCorner, setActiveCorner] = useState<Corner | null>(null);
   const [justPlaced, setJustPlaced] = useState(true);
@@ -103,33 +108,19 @@ export function DraggableSignature({
   const initialNormRef = useRef(norm);
   const initialRotationRef = useRef(rotation);
   const startAngleRef = useRef(0);
+  /** Latest values of the current gesture, saved to the store when it ends */
   const normRef = useRef(norm);
   const rotationRef = useRef(rotation);
-  normRef.current = norm;
-  rotationRef.current = rotation;
 
   const boxRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (mode === "none") {
-      setNorm({
-        x: signature.x,
-        y: signature.y,
-        width: signature.width,
-        height: signature.height,
-      });
-      setRotation(signature.rotation ?? 0);
-    }
-  }, [signature.x, signature.y, signature.width, signature.height, signature.rotation, mode]);
 
   useEffect(() => {
     const timer = setTimeout(() => setJustPlaced(false), 1200);
     return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (!isSelected) setResizeMode(false);
-  }, [isSelected]);
+  // Resize mode ends with the selection, so selecting again starts in drag mode.
+  if (!isSelected && resizeMode) setResizeMode(false);
 
   const px = {
     x: norm.x * pageWidth,
@@ -145,7 +136,7 @@ export function DraggableSignature({
   const handleOutset = isCoarsePointer || isCompact ? 14 : 7;
   const handleSize = isCoarsePointer ? 12 : 14;
 
-  const clampNorm = (next: typeof norm) => {
+  const clampNorm = (next: Placement) => {
     const width = Math.min(Math.max(next.width, 0.02), 0.95);
     const height = Math.min(Math.max(next.height, 0.01), 0.5);
     return {
@@ -154,6 +145,17 @@ export function DraggableSignature({
       x: Math.min(Math.max(next.x, 0), 1 - width),
       y: Math.min(Math.max(next.y, 0), 1 - height),
     };
+  };
+
+  const beginGesture = (next: TransformMode, e: React.PointerEvent) => {
+    setSelectedSignatureId(signature.id);
+    setMode(next);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    initialNormRef.current = norm;
+    initialRotationRef.current = rotation;
+    normRef.current = norm;
+    rotationRef.current = rotation;
   };
 
   const commitAll = () => {
@@ -216,7 +218,7 @@ export function DraggableSignature({
 
     const clamped = clampNorm({ x: nextX, y: nextY, width: nextW, height: nextH });
     normRef.current = clamped;
-    setNorm(clamped);
+    setDraftNorm(clamped);
   };
 
   const handleDragStart = (e: React.PointerEvent) => {
@@ -225,11 +227,7 @@ export function DraggableSignature({
 
     e.preventDefault();
     e.stopPropagation();
-    setSelectedSignatureId(signature.id);
-    setMode("drag");
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
-    initialNormRef.current = { ...norm };
+    beginGesture("drag", e);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -246,7 +244,7 @@ export function DraggableSignature({
         y: initialNormRef.current.y + dy,
       });
       normRef.current = next;
-      setNorm(next);
+      setDraftNorm(next);
       return;
     }
 
@@ -272,7 +270,7 @@ export function DraggableSignature({
       let next = normalizeAngle(initialRotationRef.current + (absolute - startAngleRef.current));
       next = snapAngle(next, e.shiftKey);
       rotationRef.current = next;
-      setRotation(next);
+      setDraftRotation(next);
     }
   };
 
@@ -286,6 +284,8 @@ export function DraggableSignature({
       /* already released */
     }
     commitAll();
+    setDraftNorm(null);
+    setDraftRotation(null);
     setMode("none");
     setActiveCorner(null);
     pointerStartRef.current = null;
@@ -294,24 +294,15 @@ export function DraggableSignature({
   const startResize = (corner: Corner) => (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setSelectedSignatureId(signature.id);
-    setMode("resize");
+    beginGesture("resize", e);
     setActiveCorner(corner);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
-    initialNormRef.current = { ...norm };
-    initialRotationRef.current = rotation;
   };
 
   const startRotate = (e: React.PointerEvent) => {
     e.preventDefault();
     e.stopPropagation();
     if (!boxRef.current) return;
-    setSelectedSignatureId(signature.id);
-    setMode("rotate");
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    pointerStartRef.current = { x: e.clientX, y: e.clientY };
-    initialRotationRef.current = rotation;
+    beginGesture("rotate", e);
 
     const rect = boxRef.current.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
@@ -319,18 +310,17 @@ export function DraggableSignature({
     startAngleRef.current = (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI + 90;
   };
 
-  const nudgeRotation = (delta: number) => {
-    const next = snapAngle(normalizeAngle(rotation + delta), false);
+  const saveRotation = (next: number) => {
     rotationRef.current = next;
-    setRotation(next);
+    // Mid-gesture (a key pressed while dragging), the override would hide the new value.
+    setDraftRotation(null);
     updateSignature(signature.id, { rotation: next });
   };
 
-  const resetRotation = () => {
-    rotationRef.current = 0;
-    setRotation(0);
-    updateSignature(signature.id, { rotation: 0 });
-  };
+  const nudgeRotation = (delta: number) =>
+    saveRotation(snapAngle(normalizeAngle(rotation + delta), false));
+
+  const resetRotation = () => saveRotation(0);
 
   const [isHovering, setIsHovering] = useState(false);
   const hoverLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -555,7 +545,11 @@ export function DraggableSignature({
               size="sm"
               variant={resizeMode ? "accent" : "default"}
               aria-pressed={resizeMode}
-              onClick={() => setResizeMode((v) => !v)}
+              onClick={() => {
+                // Assistive tech can click without the pointerdown that selects the item.
+                setSelectedSignatureId(signature.id);
+                setResizeMode((v) => !v);
+              }}
             >
               <Scaling className="h-3.5 w-3.5" />
             </IconAction>
