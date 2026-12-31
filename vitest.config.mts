@@ -17,10 +17,10 @@ export default defineConfig({
         "src/config/site.ts",
         "src/lib/consent.ts",
         "src/features/pdf-editor/store/**",
-        "src/features/pdf-editor/utils/{organizePdf,pdfProcessing,savedSignature}.ts",
+        "src/features/pdf-editor/utils/{organizePdf,pdfProcessing,savedSignature,signatureSpots}.ts",
       ],
       // Piso logo abaixo do que a suíte cobre. Suba quando a cobertura subir; não baixe para passar.
-      thresholds: { lines: 88, branches: 85, functions: 80 },
+      thresholds: { lines: 93, branches: 87, functions: 87 },
     },
   },
 });

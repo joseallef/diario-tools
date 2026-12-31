@@ -32,6 +32,7 @@ import {
   loadSavedSignature,
   saveSignature,
 } from "@/features/pdf-editor/utils/savedSignature";
+import type { Signature } from "@/features/pdf-editor/store/editorStore";
 import { cn } from "@/lib/utils";
 import { Check, Eraser, Image as ImageIcon, Loader2, PenLine, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -45,7 +46,10 @@ interface SignatureModalProps {
     type: "draw" | "text" | "image";
     aspectRatio: number;
   }) => void;
+  /** Opened from a place in the page, where the signature goes right away */
   trigger?: React.ReactNode;
+  /** Signature already placed in this document, offered again */
+  recent?: Pick<Signature, "content" | "type">;
 }
 
 const strokeOptions = {
@@ -54,7 +58,7 @@ const strokeOptions = {
   thick: { minWidth: 2.2, maxWidth: 4.5 },
 } as const;
 
-export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
+export function SignatureModal({ onConfirm, trigger, recent }: SignatureModalProps) {
   const [open, setOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padHostRef = useRef<HTMLDivElement>(null);
@@ -245,8 +249,27 @@ export function SignatureModal({ onConfirm, trigger }: SignatureModalProps) {
       <DialogContent className={cn("sm:max-w-lg", signatureFontVariablesClassName)}>
         <DialogHeader>
           <DialogTitle className="text-base sm:text-lg">{t("title")}</DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">{t("description")}</DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">
+            {t(trigger ? "descriptionInPlace" : "description")}
+          </DialogDescription>
         </DialogHeader>
+
+        {recent && recent.type !== "field" && recent.content !== saved && (
+          <div className="flex items-center gap-2 rounded-lg border p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={recent.content}
+              alt=""
+              className="h-10 min-w-0 flex-1 rounded bg-white object-contain"
+            />
+            <Button
+              size="sm"
+              onClick={() => recent.type !== "field" && emit(recent.content, recent.type)}
+            >
+              {t("recent.use")}
+            </Button>
+          </div>
+        )}
 
         {saved && (
           <div className="flex items-center gap-2 rounded-lg border p-2">

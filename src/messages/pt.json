@@ -501,7 +501,8 @@
         "label": "Baixar comprimido",
         "short": "Comprimir",
         "confirm": "Para reduzir o tamanho, cada página vira imagem: o texto deixa de ser selecionável. Continuar?"
-      }
+      },
+      "signHere": "Assinar aqui"
     }
   },
   "Dropzone": {
@@ -529,6 +530,7 @@
     "trigger": "Adicionar Assinatura",
     "title": "Criar Assinatura",
     "description": "Desenhe ou digite. Em seguida, clique no PDF para posicionar.",
+    "descriptionInPlace": "Desenhe ou digite. A assinatura vai direto para o lugar escolhido.",
     "tabs": {
       "draw": "Desenhar",
       "type": "Digitar",
@@ -579,6 +581,9 @@
       "use": "Usar salva",
       "delete": "Apagar",
       "error": "Não foi possível salvar neste navegador."
+    },
+    "recent": {
+      "use": "Usar de novo"
     }
   },
   "LanguageSwitcher": {
@@ -674,6 +679,14 @@
     "required": "obrigatório",
     "signatureField": "Assinatura",
     "unnamedField": "Campo sem nome",
-    "limits": "O Raio-X não reconhece rubricas que já vieram desenhadas ou escaneadas no PDF, nem linhas em branco que não sejam campos de formulário. Confira o documento antes de enviar."
+    "limits": "O Raio-X pode errar: os lugares para assinar são sugestões, e ele não reconhece rubricas que já vieram desenhadas ou escaneadas no PDF, nem linhas em branco para outros dados. Confira o documento antes de enviar.",
+    "spots": {
+      "searching": "Procurando onde assinar...",
+      "found": "{count, plural, one {Encontrei # lugar provável para assinar. Confira antes de usar.} other {Encontrei # lugares prováveis para assinar. Confira antes de usar.}}",
+      "done": "Os lugares que encontrei para assinar já têm assinatura ou rubrica.",
+      "none": "Não encontrei um lugar marcado para assinar. Você pode posicionar a assinatura onde quiser.",
+      "scan": "Este PDF parece escaneado: sem texto, não consigo procurar onde assinar.",
+      "failed": "Não foi possível procurar onde assinar."
+    }
   }
 }

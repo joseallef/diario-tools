@@ -1,8 +1,16 @@
 "use client";
 
 import { useEditorStore } from "@/features/pdf-editor/store/editorStore";
+import type { SignatureSpot, SpotSearch } from "@/features/pdf-editor/utils/signatureSpots";
 import { findUnsignedRanges, type EmptyField } from "@/features/pdf-editor/utils/xray";
-import { ChevronDown, CircleCheck, Loader2, ScanSearch, TriangleAlert } from "lucide-react";
+import {
+  ChevronDown,
+  CircleCheck,
+  Loader2,
+  PenLine,
+  ScanSearch,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 
@@ -16,6 +24,11 @@ interface XrayPanelProps {
   hasFailed: boolean;
   onGoToPage: (page: number) => void;
   onGoToField: (field: EmptyField) => void;
+  /** Places to sign; null while searching, "failed" if the search broke */
+  spots: SpotSearch | "failed" | null;
+  /** The ones still without a signature */
+  pendingSpots: SignatureSpot[];
+  onGoToSpot: (spot: SignatureSpot) => void;
 }
 
 function Finding({ isDone, children }: { isDone: boolean; children: ReactNode }) {
@@ -55,7 +68,15 @@ const shortcutClassName =
   "max-w-full cursor-pointer truncate rounded-full border border-border bg-background px-3 py-1 text-xs text-foreground transition-colors hover:border-primary hover:bg-primary/10";
 
 /** What still deserves a look before sending the document. */
-export function XrayPanel({ fields, hasFailed, onGoToPage, onGoToField }: XrayPanelProps) {
+export function XrayPanel({
+  fields,
+  hasFailed,
+  onGoToPage,
+  onGoToField,
+  spots,
+  pendingSpots,
+  onGoToSpot,
+}: XrayPanelProps) {
   const t = useTranslations("XrayPanel");
   const { numPages, signatures, isDigitallySigned } = useEditorStore();
 
@@ -66,6 +87,14 @@ export function XrayPanel({ fields, hasFailed, onGoToPage, onGoToField }: XrayPa
     Number(unsignedCount > 0) +
     Number(hasFailed || (fields?.length ?? 0) > 0) +
     Number(isDigitallySigned);
+
+  const describeSpots = () => {
+    if (spots === null) return t("spots.searching");
+    if (spots === "failed") return t("spots.failed");
+    if (pendingSpots.length > 0) return t("spots.found", { count: pendingSpots.length });
+    if (spots.spots.length > 0) return t("spots.done");
+    return t(spots.isScan ? "spots.scan" : "spots.none");
+  };
 
   return (
     <details open className="group w-full rounded-lg border border-border bg-card shadow-sm">
@@ -110,6 +139,30 @@ export function XrayPanel({ fields, hasFailed, onGoToPage, onGoToField }: XrayPa
                 />
               )}
             </Finding>
+
+            {/* A suggestion, not something to fix: it doesn't count as pending */}
+            <div className="flex gap-2">
+              <PenLine aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p>{describeSpots()}</p>
+                {pendingSpots.length > 0 && (
+                  <Shortcuts
+                    items={pendingSpots}
+                    render={(spot) => (
+                      <button
+                        key={spot.key}
+                        type="button"
+                        onClick={() => onGoToSpot(spot)}
+                        className={shortcutClassName}
+                      >
+                        {spot.label || t("signatureField")}
+                        {` · ${t("page", { page: spot.page })}`}
+                      </button>
+                    )}
+                  />
+                )}
+              </div>
+            </div>
 
             <Finding isDone={!hasFailed && fields?.length === 0}>
               <p>
