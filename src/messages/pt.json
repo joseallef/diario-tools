@@ -426,7 +426,6 @@
     }
   },
   "PdfEditorPage": {
-    "signedWarning": "Atenção: este PDF já tem assinatura digital. Adicionar uma assinatura aqui altera o arquivo e pode invalidar a assinatura existente.",
     "title": "Assinar PDF online grátis",
     "subtitle": "Sem cadastro. Seu arquivo não é enviado pela internet — a assinatura acontece no seu aparelho.",
     "loading": "Carregando editor...",
@@ -660,5 +659,21 @@
     "tooLarge": "O resultado passa de 50 MB.",
     "itemsRemoved": "Itens de páginas excluídas ou giradas foram removidos.",
     "error": "Não foi possível organizar as páginas."
+  },
+  "XrayPanel": {
+    "title": "Raio-X do PDF",
+    "reading": "Lendo o documento...",
+    "summary": "{count, plural, =0 {Nada pendente} one {# ponto para conferir} other {# pontos para conferir}}",
+    "digitallySigned": "Este PDF já tem assinatura digital. Adicionar uma assinatura aqui altera o arquivo e pode invalidar a assinatura existente.",
+    "unsignedPages": "{total, plural, one {{count, plural, =0 {Você já colocou assinatura ou rubrica na página.} other {A página ainda não tem assinatura ou rubrica feita aqui.}}} other {{count, plural, =0 {Você já colocou assinatura ou rubrica em todas as páginas.} one {# de {total} páginas ainda não tem assinatura ou rubrica feita aqui.} other {# de {total} páginas ainda não têm assinatura ou rubrica feita aqui.}}}}",
+    "emptyFields": "{count, plural, =0 {Nenhum campo de formulário vazio.} one {# campo de formulário vazio.} other {# campos de formulário vazios.}}",
+    "fieldsFailed": "Não foi possível verificar os campos de formulário deste PDF.",
+    "page": "Pág. {page}",
+    "pages": "Págs. {first} a {last}",
+    "showAll": "Ver todos ({count})",
+    "required": "obrigatório",
+    "signatureField": "Assinatura",
+    "unnamedField": "Campo sem nome",
+    "limits": "O Raio-X não reconhece rubricas que já vieram desenhadas ou escaneadas no PDF, nem linhas em branco que não sejam campos de formulário. Confira o documento antes de enviar."
   }
 }

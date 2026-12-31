@@ -28,7 +28,7 @@ const PdfViewer = dynamic(loadPdfViewer, {
 });
 
 export function PdfEditorPage() {
-  const { file, isDigitallySigned, reset } = useEditorStore();
+  const { file, reset } = useEditorStore();
   const t = useTranslations("PdfEditorPage");
 
   return (
@@ -77,14 +77,6 @@ export function PdfEditorPage() {
                 {t("remove")}
               </Button>
             </div>
-            {isDigitallySigned && (
-              <p
-                role="alert"
-                className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-foreground"
-              >
-                {t("signedWarning")}
-              </p>
-            )}
             <p className="text-center text-xs text-muted-foreground">{t("editingHint")}</p>
             <PdfViewer />
           </div>
