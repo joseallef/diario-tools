@@ -501,7 +501,8 @@
         "label": "Download compressed",
         "short": "Compress",
         "confirm": "To reduce the size, each page becomes an image: text will no longer be selectable. Continue?"
-      }
+      },
+      "signHere": "Sign here"
     }
   },
   "Dropzone": {
@@ -529,6 +530,7 @@
     "trigger": "Add Signature",
     "title": "Create Signature",
     "description": "Draw or type, then click the PDF to place it.",
+    "descriptionInPlace": "Draw or type it. The signature goes straight to the chosen place.",
     "tabs": {
       "draw": "Draw",
       "type": "Type",
@@ -579,6 +581,9 @@
       "use": "Use saved",
       "delete": "Delete",
       "error": "Could not save in this browser."
+    },
+    "recent": {
+      "use": "Use again"
     }
   },
   "LanguageSwitcher": {
@@ -674,6 +679,14 @@
     "required": "required",
     "signatureField": "Signature",
     "unnamedField": "Unnamed field",
-    "limits": "The X-ray does not recognize initials already drawn or scanned into the PDF, or blank lines that are not form fields. Check the document before sending it."
+    "limits": "The X-ray can be wrong: the places to sign are suggestions, and it does not recognize initials already drawn or scanned into the PDF, or blank lines for other data. Check the document before sending it.",
+    "spots": {
+      "searching": "Looking for where to sign...",
+      "found": "{count, plural, one {I found # likely place to sign. Check it before using.} other {I found # likely places to sign. Check them before using.}}",
+      "done": "The places I found to sign already have a signature or initials.",
+      "none": "I did not find a marked place to sign. You can place the signature anywhere.",
+      "scan": "This PDF looks scanned: without text, I cannot look for where to sign.",
+      "failed": "It was not possible to look for where to sign."
+    }
   }
 }

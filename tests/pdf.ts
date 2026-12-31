@@ -17,6 +17,38 @@ export interface PageSpec {
   cropBox?: [x: number, y: number, width: number, height: number];
 }
 
+export interface Drawing {
+  /** Textos em pontos do PDF (origem embaixo, à esquerda), na página ainda sem rotação */
+  texts?: [text: string, x: number, y: number, size?: number][];
+  lines?: [x1: number, x2: number, y: number][];
+  columns?: [x: number, y1: number, y2: number][];
+  /** Linhas feitas como retângulo fino, como o Word exporta */
+  bars?: [x: number, y: number, width: number][];
+}
+
+/** Uma página por desenho, para testar a busca do lugar de assinar. */
+export async function createDocument(
+  drawings: Drawing[],
+  { size = [600, 800], rotate = 0, cropBox }: PageSpec = {}
+): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const { texts = [], lines = [], columns = [], bars = [] } of drawings) {
+    const page = doc.addPage(size);
+    page.setRotation(degrees(rotate));
+    if (cropBox) page.setCropBox(...cropBox);
+    texts.forEach(([text, x, y, size = 11]) => page.drawText(text, { x, y, size, font }));
+    lines.forEach(([x1, x2, y]) =>
+      page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: 0.8 })
+    );
+    columns.forEach(([x, y1, y2]) =>
+      page.drawLine({ start: { x, y: y1 }, end: { x, y: y2 }, thickness: 0.8 })
+    );
+    bars.forEach(([x, y, width]) => page.drawRectangle({ x, y, width, height: 0.7 }));
+  }
+  return Buffer.from(await doc.save({ useObjectStreams: false }));
+}
+
 /** Cada página tem o texto `<label><número>`, para saber qual é depois de reordenar. */
 export async function createPdf(pages: PageSpec[] = [{}], label = "P"): Promise<Buffer> {
   const doc = await PDFDocument.create();

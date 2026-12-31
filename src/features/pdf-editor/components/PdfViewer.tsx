@@ -18,6 +18,13 @@ import {
   type EmptyField,
   type LoadedPdf,
 } from "@/features/pdf-editor/utils/xray";
+import {
+  addSignatureFields,
+  findSignatureSpots,
+  fitToSpot,
+  type SignatureSpot,
+  type SpotSearch,
+} from "@/features/pdf-editor/utils/signatureSpots";
 import { Document, Page, pdfjs } from "react-pdf";
 import { toast } from "sonner";
 import { FieldsDialog } from "./FieldsDialog";
@@ -65,6 +72,9 @@ export function PdfViewer() {
 
   /** Form fields that came empty in the file; null while reading, "failed" if unreadable */
   const [fileFields, setFileFields] = useState<EmptyField[] | "failed" | null>(null);
+  /** Places that seem to ask for a signature; null while searching */
+  const [spotSearch, setSpotSearch] = useState<SpotSearch | "failed" | null>(null);
+  /** Key of the field or spot the X-ray was asked to show */
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const focusedFieldRef = useRef<HTMLDivElement>(null);
   /** The page asked for by the X-ray is still being drawn: scroll to it once it is */
@@ -165,6 +175,32 @@ export function PdfViewer() {
     [setPendingSignature, t]
   );
 
+  const pendingSpots =
+    spotSearch && spotSearch !== "failed"
+      ? spotSearch.spots.filter(
+          (spot) =>
+            !isAnswered(
+              spot,
+              signatures.filter((item) => item.type !== "field")
+            )
+        )
+      : [];
+  const pageSpots = pendingSpots.filter((spot) => spot.page === currentPage);
+
+  const placeInSpot = (
+    spot: SignatureSpot,
+    item: { content: string; type: SignatureType; aspectRatio: number }
+  ) => {
+    addSignature({
+      ...item,
+      ...fitToSpot(spot, item.aspectRatio, pageSize),
+      id: crypto.randomUUID(),
+      page: spot.page,
+      rotation: 0,
+    });
+    toast.success(t("placement.placed"));
+  };
+
   const placeSignatureAt = useCallback(
     (clientX: number, clientY: number) => {
       if (!pendingSignature || !pageRef.current || pageSize.width <= 0) return;
@@ -251,9 +287,21 @@ export function PdfViewer() {
     pdfRef.current = pdf;
     setNumPages(pdf.numPages);
     setFileFields(null);
+    setSpotSearch(null);
     setFocusedField(null);
+    const isCurrent = () => pdfRef.current === pdf;
+
     const found = await findEmptyFields(pdf, isDigitallySigned).catch(() => "failed" as const);
-    if (pdfRef.current === pdf) setFileFields(found);
+    if (!isCurrent()) return;
+    setFileFields(found);
+
+    const search = await findSignatureSpots(pdf, pdfjs.OPS, isCurrent).catch(
+      () => "failed" as const
+    );
+    if (!isCurrent()) return;
+    setSpotSearch(
+      search === "failed" || found === "failed" ? search : addSignatureFields(search, found)
+    );
   };
 
   const pendingFields = Array.isArray(fileFields)
@@ -283,6 +331,7 @@ export function PdfViewer() {
   };
 
   const hasSignatures = signatures.length > 0;
+  const recentSignature = signatures.findLast((item) => item.type !== "field");
 
   const handleDownload = async (compress = false) => {
     if (!fileBuffer || !file) return;
@@ -325,11 +374,14 @@ export function PdfViewer() {
         hasFailed={fileFields === "failed"}
         onGoToPage={(page) => goTo(page, null)}
         onGoToField={(field) => goTo(field.page, field.key)}
+        spots={spotSearch}
+        pendingSpots={pendingSpots}
+        onGoToSpot={(spot) => goTo(spot.page, spot.key)}
       />
 
       {/* Top toolbar */}
       <div className="sticky top-4 z-50 flex max-w-[95vw] flex-wrap items-center justify-center gap-2 rounded-3xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">
-        <SignatureModal onConfirm={handleSignatureCreated} />
+        <SignatureModal onConfirm={handleSignatureCreated} recent={recentSignature} />
         <FieldsDialog onConfirm={handleSignatureCreated} />
         <PagesDialog />
 
@@ -470,7 +522,16 @@ export function PdfViewer() {
                 }
 
                 if (pendingSignature) {
-                  placeSignatureAt(e.clientX, e.clientY);
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = (e.clientX - rect.left) / rect.width;
+                  const y = (e.clientY - rect.top) / rect.height;
+                  const spot = pageSpots.find(
+                    (s) => x >= s.x && x <= s.x + s.width && y >= s.y && y <= s.y + s.height
+                  );
+                  // A date or text goes exactly where the person clicked
+                  if (spot && pendingSignature.type !== "field")
+                    placeInSpot(spot, pendingSignature);
+                  else placeSignatureAt(e.clientX, e.clientY);
                   return;
                 }
 
@@ -502,6 +563,39 @@ export function PdfViewer() {
                   }}
                 />
               )}
+
+              {pageSpots.map((spot) => (
+                <div
+                  key={spot.key}
+                  ref={spot.key === focusedField ? focusedFieldRef : undefined}
+                  data-signature-spot
+                  className={`absolute z-10 ${pendingSignature ? "pointer-events-none" : ""}`}
+                  style={{
+                    left: `${spot.x * 100}%`,
+                    top: `${spot.y * 100}%`,
+                    width: `${spot.width * 100}%`,
+                    height: `${spot.height * 100}%`,
+                  }}
+                >
+                  <SignatureModal
+                    onConfirm={({ dataUrl, ...item }) =>
+                      placeInSpot(spot, { ...item, content: dataUrl })
+                    }
+                    recent={recentSignature}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label={spot.label ? `${t("signHere")}: ${spot.label}` : undefined}
+                        className={`flex h-full w-full cursor-pointer items-center justify-center gap-1 overflow-hidden rounded-sm border-2 border-dashed border-primary text-xs font-medium text-primary transition-colors hover:bg-primary/20 ${
+                          spot.key === focusedField ? "bg-primary/30" : "bg-primary/10"
+                        }`}
+                      >
+                        {t("signHere")}
+                      </button>
+                    }
+                  />
+                </div>
+              ))}
 
               {/* Ghost preview following intent while in placement mode */}
               {pendingSignature && pageSize.width > 0 && (

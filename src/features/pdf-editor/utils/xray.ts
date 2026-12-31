@@ -93,7 +93,10 @@ const hasCenterOf = (outer: Box, inner: Box) => {
 };
 
 /** The app writes over the page instead of filling the form: an item on top answers the field. */
-export function isAnswered(field: EmptyField, items: Signature[]): boolean {
+export function isAnswered(
+  field: Box & { page: number },
+  items: (Box & Pick<Signature, "page">)[]
+): boolean {
   return items.some(
     (item) => item.page === field.page && (hasCenterOf(field, item) || hasCenterOf(item, field))
   );
