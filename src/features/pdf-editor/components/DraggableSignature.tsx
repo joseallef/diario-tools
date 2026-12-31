@@ -372,7 +372,7 @@ export function DraggableSignature({
       className={`absolute z-50 select-none group ${
         interactive ? "pointer-events-auto" : "pointer-events-none"
       } ${mode === "drag" ? "cursor-grabbing" : "cursor-grab"} ${
-        justPlaced ? "animate-in zoom-in-95 fade-in duration-300" : ""
+        justPlaced ? "animate-in zoom-in-95 fade-in duration-300 transition-none" : ""
       }`}
       style={{
         left: px.x,
