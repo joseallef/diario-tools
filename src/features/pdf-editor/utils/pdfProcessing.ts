@@ -1,7 +1,7 @@
 "use client";
 
 import { Signature } from "@/features/pdf-editor/store/editorStore";
-import { EncryptedPDFError, PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, ParseSpeeds, degrees } from "pdf-lib";
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
@@ -39,14 +39,19 @@ export type PdfInspection = { error: "protected" | "invalid" } | { error: null; 
 
 /** Checks, before editing, whether the file can be saved and already carries a digital signature. */
 export async function inspectPdf(fileBuffer: ArrayBuffer): Promise<PdfInspection> {
+  const raw = new TextDecoder("latin1").decode(fileBuffer);
   try {
-    const pdfDoc = await PDFDocument.load(fileBuffer.slice(0));
+    const pdfDoc = await PDFDocument.load(fileBuffer.slice(0), {
+      parseSpeed: ParseSpeeds.Fastest,
+    });
     pdfDoc.getPageCount();
-  } catch (error) {
-    return { error: error instanceof EncryptedPDFError ? "protected" : "invalid" };
+  } catch {
+    // pdf-lib's ES5 build breaks `instanceof EncryptedPDFError`, so look for the trailer's
+    // /Encrypt entry, which is always readable in the raw bytes.
+    const isEncrypted = /\/Encrypt\s*(?:\d+\s+\d+\s+R|<<)/.test(raw);
+    return { error: isEncrypted ? "protected" : "invalid" };
   }
   // A signature dictionary is never compressed: its /ByteRange is readable in the raw bytes.
-  const raw = new TextDecoder("latin1").decode(fileBuffer);
   return { error: null, isSigned: /\/ByteRange\s*\[/.test(raw) };
 }
 
@@ -59,7 +64,7 @@ export async function burnSignaturesIntoPdf(
   signatures: Signature[]
 ): Promise<Uint8Array> {
   const bufferClone = fileBuffer.slice(0);
-  const pdfDoc = await PDFDocument.load(bufferClone);
+  const pdfDoc = await PDFDocument.load(bufferClone, { parseSpeed: ParseSpeeds.Fastest });
   const pages = pdfDoc.getPages();
 
   const embedCache = new Map<string, Awaited<ReturnType<PDFDocument["embedPng"]>>>();
