@@ -61,6 +61,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run typecheck
 
+      - name: Testes unitários
+        if: ${{ !cancelled() }}
+        run: npm test
+
       - name: Vulnerabilidades em produção
         if: ${{ !cancelled() }}
         run: npm audit --omit=dev --audit-level=high
@@ -68,3 +72,20 @@ jobs:
       - name: Build de produção
         if: ${{ !cancelled() }}
         run: npm run build
+        env:
+          NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2ETESTE00 # falso: o mesmo de playwright.config.ts
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Testes no navegador
+        run: npm run test:e2e
+
+      - name: Guardar relatório da falha
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

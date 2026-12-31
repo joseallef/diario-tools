@@ -31,10 +31,17 @@ Regras deste projeto, para pessoas e agentes. O que não está aqui segue as boa
 - O `react-pdf` toma posse do `ArrayBuffer` que recebe: passe sempre uma cópia (`buffer.slice(0)`).
 - O nome do cache offline (`CACHE`) é o mesmo em `public/sw.js` e `OfflineSupport.tsx`.
 
+## Testes
+
+- **Unitário** (`*.test.ts` ao lado do código, Vitest): cálculo, manipulação de PDF, store e consentimento. O piso de cobertura em `vitest.config.mts` só sobe.
+- **Navegador** (`e2e/`, Playwright, sobre o build de produção): fluxos inteiros, privacidade e uso offline.
+- PDF de teste se cria com `tests/pdf.ts`; não commite arquivo. `readPdf` lê o resultado com o pdf.js, independente do `pdf-lib` que o gerou: confira a posição por ele.
+- Corrigiu um bug? Inclua o teste que falhava antes.
+
 ## Antes de entregar
 
-- `npm run check`: padrões, formatação, lint sem warnings e tipos. O CI roda também busca de segredos, vulnerabilidades e build.
+- `npm run check`: padrões, formatação, lint sem warnings, tipos e testes unitários. O CI roda também busca de segredos, vulnerabilidades, build e testes no navegador.
 - Formatação é do Prettier (`npm run format`), não à mão.
-- Mexeu no editor? Confira no navegador: abrir, assinar, baixar e abrir o arquivo gerado.
+- Mexeu no editor, em consentimento ou no uso offline? Rode `npm run test:e2e`.
 - Trabalhe em branch e abra PR; o hook barra push direto na `main`. Não pule os hooks (`--no-verify`).
 - Commits em português, no padrão `feat:`, `fix:`, `refactor:`, `style:`, `docs:`, `chore:`.

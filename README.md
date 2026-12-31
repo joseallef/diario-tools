@@ -29,11 +29,14 @@ Projeto SaaS de assinatura de arquivos PDF focado em privacidade, performance e 
 ## Qualidade
 
 ```bash
-npm run check    # padrões, formatação, lint e tipos
-npm run format   # corrige a formatação
+npm run check      # padrões, formatação, lint, tipos e testes unitários
+npm run test:e2e   # testes no navegador, sobre o build de produção
+npm run format     # corrige a formatação
 ```
 
-O `npm install` ativa os hooks do git: o commit verifica os arquivos em stage, e o push roda o `check` e bloqueia envio direto para a `main`. O CI repete tudo em cada PR, com busca de segredos, vulnerabilidades e build. Regras do projeto em [AGENTS.md](./AGENTS.md).
+O `npm install` ativa os hooks do git: o commit verifica os arquivos em stage, e o push roda o `check` e bloqueia envio direto para a `main`. O CI repete tudo em cada PR, com busca de segredos, vulnerabilidades, build e testes no navegador.
+
+Na primeira vez, instale o navegador dos testes: `npx playwright install chromium`. Regras do projeto em [AGENTS.md](./AGENTS.md).
 
 ## Estrutura
 
