@@ -1,7 +1,8 @@
 "use client";
 
 import { Signature } from "@/features/pdf-editor/store/editorStore";
-import { PDFDocument, ParseSpeeds, degrees } from "pdf-lib";
+import { flattenWidgetsUnder, type Rect } from "@/features/pdf-editor/utils/flattenWidgets";
+import { PDFDocument, ParseSpeeds, degrees, type PDFPage } from "pdf-lib";
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
   const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
@@ -71,6 +72,8 @@ export async function burnSignaturesIntoPdf(
   const pages = pdfDoc.getPages();
 
   const embedCache = new Map<string, Awaited<ReturnType<PDFDocument["embedPng"]>>>();
+  // Drawing waits until every field under the page's items is flattened, or it would cover them.
+  const pending = new Map<PDFPage, { areas: Rect[]; draws: (() => void)[] }>();
 
   for (const sig of signatures) {
     const pageIndex = sig.page - 1;
@@ -104,14 +107,31 @@ export async function burnSignaturesIntoPdf(
     const cos = Math.cos(rad);
     const sin = Math.sin(rad);
 
-    // pdf-lib rotates around the bottom-left corner, so offset it from the center.
-    page.drawImage(signatureImage, {
-      x: center.x - (width / 2) * cos + (height / 2) * sin,
-      y: center.y - (width / 2) * sin - (height / 2) * cos,
-      width,
-      height,
-      rotate: degrees(angle),
+    const reachX = (Math.abs(width * cos) + Math.abs(height * sin)) / 2;
+    const reachY = (Math.abs(width * sin) + Math.abs(height * cos)) / 2;
+    const work = pending.get(page) ?? { areas: [], draws: [] };
+    pending.set(page, work);
+    work.areas.push({
+      left: center.x - reachX,
+      bottom: center.y - reachY,
+      right: center.x + reachX,
+      top: center.y + reachY,
     });
+    work.draws.push(() =>
+      // pdf-lib rotates around the bottom-left corner, so offset it from the center.
+      page.drawImage(signatureImage, {
+        x: center.x - (width / 2) * cos + (height / 2) * sin,
+        y: center.y - (width / 2) * sin - (height / 2) * cos,
+        width,
+        height,
+        rotate: degrees(angle),
+      })
+    );
+  }
+
+  for (const [page, { areas, draws }] of pending) {
+    flattenWidgetsUnder(page, areas);
+    draws.forEach((draw) => draw());
   }
 
   return pdfDoc.save();

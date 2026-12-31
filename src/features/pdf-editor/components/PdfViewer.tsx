@@ -12,12 +12,19 @@ import { burnSignaturesIntoPdf, downloadPdf } from "@/features/pdf-editor/utils/
 import { Crosshair, Download, Loader2, Minimize2, Minus, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Document, Page, pdfjs, type DocumentProps } from "react-pdf";
+import {
+  findEmptyFields,
+  isAnswered,
+  type EmptyField,
+  type LoadedPdf,
+} from "@/features/pdf-editor/utils/xray";
+import { Document, Page, pdfjs } from "react-pdf";
 import { toast } from "sonner";
 import { FieldsDialog } from "./FieldsDialog";
 import { PagesDialog } from "./PagesDialog";
 import { DraggableSignature } from "./DraggableSignature";
 import { SignatureModal } from "./SignatureModal";
+import { XrayPanel } from "./XrayPanel";
 
 // Served by the app itself (not a CDN), so it keeps working offline.
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -27,14 +34,13 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 const formatMb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-type LoadedPdf = Parameters<NonNullable<DocumentProps["onLoadSuccess"]>>[0];
-
 export function PdfViewer() {
   const {
     file,
     fileBuffer,
     numPages,
     isReorganized,
+    isDigitallySigned,
     setNumPages,
     signatures,
     addSignature,
@@ -56,6 +62,13 @@ export function PdfViewer() {
   const pageRef = useRef<HTMLDivElement>(null);
   const scrollHostRef = useRef<HTMLDivElement>(null);
   const pdfRef = useRef<LoadedPdf | null>(null);
+
+  /** Form fields that came empty in the file; null while reading, "failed" if unreadable */
+  const [fileFields, setFileFields] = useState<EmptyField[] | "failed" | null>(null);
+  const [focusedField, setFocusedField] = useState<string | null>(null);
+  const focusedFieldRef = useRef<HTMLDivElement>(null);
+  /** The page asked for by the X-ray is still being drawn: scroll to it once it is */
+  const isRevealPendingRef = useRef(false);
 
   const safeFileBuffer = useMemo(() => (fileBuffer ? fileBuffer.slice(0) : null), [fileBuffer]);
 
@@ -234,6 +247,41 @@ export function PdfViewer() {
     }
   };
 
+  const handleDocumentLoad = async (pdf: LoadedPdf) => {
+    pdfRef.current = pdf;
+    setNumPages(pdf.numPages);
+    setFileFields(null);
+    setFocusedField(null);
+    const found = await findEmptyFields(pdf, isDigitallySigned).catch(() => "failed" as const);
+    if (pdfRef.current === pdf) setFileFields(found);
+  };
+
+  const pendingFields = Array.isArray(fileFields)
+    ? fileFields.filter((field) => !isAnswered(field, signatures))
+    : null;
+  const highlighted = pendingFields?.find(
+    (field) => field.key === focusedField && field.page === currentPage
+  );
+
+  const reveal = () => {
+    isRevealPendingRef.current = false;
+    if (focusedFieldRef.current) {
+      focusedFieldRef.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    } else {
+      scrollHostRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  };
+
+  const goTo = (page: number, field: string | null) => {
+    setFocusedField(field);
+    if (page === currentPage) {
+      requestAnimationFrame(reveal);
+    } else {
+      isRevealPendingRef.current = true;
+      setCurrentPage(page);
+    }
+  };
+
   const hasSignatures = signatures.length > 0;
 
   const handleDownload = async (compress = false) => {
@@ -272,6 +320,13 @@ export function PdfViewer() {
 
   return (
     <div id="pdf-container-wrapper" className="flex w-full flex-col items-center gap-4">
+      <XrayPanel
+        fields={pendingFields}
+        hasFailed={fileFields === "failed"}
+        onGoToPage={(page) => goTo(page, null)}
+        onGoToField={(field) => goTo(field.page, field.key)}
+      />
+
       {/* Top toolbar */}
       <div className="sticky top-4 z-50 flex max-w-[95vw] flex-wrap items-center justify-center gap-2 rounded-3xl border border-border bg-background/95 p-2 shadow-lg backdrop-blur">
         <SignatureModal onConfirm={handleSignatureCreated} />
@@ -385,16 +440,13 @@ export function PdfViewer() {
 
       <div
         ref={scrollHostRef}
-        className={`w-full min-h-[600px] overflow-auto rounded-xl bg-muted p-4 shadow-inner sm:p-8 ${
+        className={`w-full min-h-[600px] scroll-mt-28 overflow-auto rounded-xl bg-muted p-4 shadow-inner sm:p-8 ${
           pendingSignature ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-background" : ""
         }`}
       >
         <Document
           file={safeFileBuffer}
-          onLoadSuccess={(pdf) => {
-            pdfRef.current = pdf;
-            setNumPages(pdf.numPages);
-          }}
+          onLoadSuccess={handleDocumentLoad}
           loading={
             <div className="mt-20 flex flex-col items-center gap-2">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -432,7 +484,24 @@ export function PdfViewer() {
                 renderAnnotationLayer={false}
                 className="bg-white"
                 onLoadSuccess={onPageLoadSuccess}
+                onRenderSuccess={() => {
+                  if (isRevealPendingRef.current) reveal();
+                }}
               />
+
+              {highlighted && (
+                <div
+                  ref={focusedFieldRef}
+                  data-xray-field
+                  className="pointer-events-none absolute z-10 rounded-sm bg-amber-400/20 ring-2 ring-amber-500"
+                  style={{
+                    left: `${highlighted.x * 100}%`,
+                    top: `${highlighted.y * 100}%`,
+                    width: `${highlighted.width * 100}%`,
+                    height: `${highlighted.height * 100}%`,
+                  }}
+                />
+              )}
 
               {/* Ghost preview following intent while in placement mode */}
               {pendingSignature && pageSize.width > 0 && (
