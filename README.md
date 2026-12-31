@@ -4,7 +4,7 @@ Projeto SaaS de assinatura de arquivos PDF focado em privacidade, performance e 
 
 ## Stack
 
-- **Framework:** Next.js 14+ (App Router)
+- **Framework:** Next.js 16 (App Router)
 - **Linguagem:** TypeScript
 - **Estilização:** Tailwind CSS v4 + Shadcn/ui
 - **PDF Core:** pdf-lib + react-pdf
@@ -13,16 +13,27 @@ Projeto SaaS de assinatura de arquivos PDF focado em privacidade, performance e 
 ## Como Rodar
 
 1. Instalar dependências:
+
    ```bash
    npm install
    ```
 
 2. Rodar servidor de desenvolvimento:
+
    ```bash
    npm run dev
    ```
 
 3. Abrir [http://localhost:3000](http://localhost:3000)
+
+## Qualidade
+
+```bash
+npm run check    # padrões, formatação, lint e tipos
+npm run format   # corrige a formatação
+```
+
+O `npm install` ativa os hooks do git: o commit verifica os arquivos em stage, e o push roda o `check` e bloqueia envio direto para a `main`. O CI repete tudo em cada PR, com busca de segredos, vulnerabilidades e build. Regras do projeto em [AGENTS.md](./AGENTS.md).
 
 ## Estrutura
 

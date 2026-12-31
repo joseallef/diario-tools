@@ -339,9 +339,7 @@
         },
         "rights": {
           "title": "Your rights (LGPD)",
-          "paragraphs": [
-            "As a data subject, you may request, where applicable:"
-          ],
+          "paragraphs": ["As a data subject, you may request, where applicable:"],
           "list": [
             "Confirmation of processing and access to available information",
             "Correction of incomplete or outdated data",

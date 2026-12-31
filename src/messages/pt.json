@@ -339,9 +339,7 @@
         },
         "rights": {
           "title": "Seus direitos (LGPD)",
-          "paragraphs": [
-            "Como titular, você pode solicitar, quando aplicável:"
-          ],
+          "paragraphs": ["Como titular, você pode solicitar, quando aplicável:"],
           "list": [
             "Confirmação de que tratamos dados e acesso às informações disponíveis",
             "Correção de dados incompletos ou desatualizados",

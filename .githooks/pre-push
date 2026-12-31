@@ -1,0 +1,25 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+pushes=0
+head="$(git rev-parse HEAD)"
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "[hooks] Push direto para main bloqueado: abra um PR a partir de uma branch." >&2
+    exit 1
+  fi
+  case "$local_sha" in
+    *[!0]*) ;;
+    *) continue ;; # apagar branch remota não tem o que verificar
+  esac
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  if [ "$local_sha" != "$head" ]; then
+    echo "[hooks] O push envia um commit que não está em checkout; as checagens rodariam no código errado." >&2
+    exit 1
+  fi
+  pushes=1
+done
+[ "$pushes" = 1 ] || exit 0
+
+. ./.githooks/run.sh
+exec npm run --silent check
