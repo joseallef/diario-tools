@@ -45,4 +45,5 @@ Este software fornece uma **Assinatura Eletrônica Simples**.
 ---
 
 **Resumo para o Usuário:**
+
 > "O que acontece no seu computador, fica no seu computador."
