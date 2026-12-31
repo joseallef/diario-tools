@@ -1,11 +1,12 @@
 # AGENTS.md — AssinarPDF (repo `diario-tools`)
 
-Regras deste projeto, para pessoas e agentes. O que não está aqui segue as boas práticas normais de TypeScript e React.
+Regras deste projeto, para pessoas e agentes. O que não está aqui segue as boas práticas normais de TypeScript e React. O Next.js daqui é recente: na dúvida sobre uma API, leia `node_modules/next/dist/docs/`.
 
 ## O que não pode quebrar
 
 - **O PDF não sai do aparelho.** Abrir, editar, assinar e baixar acontece no navegador. Não crie endpoint que receba o documento, a assinatura ou o nome do arquivo, e não os coloque em log ou analytics. O lint bloqueia acesso à rede em `src/features`.
 - **Nada de código de CDN.** Script externo roda na mesma página do documento e quebra o uso offline.
+- **A CSP (`src/lib/csp.ts`) decide para onde a página pode mandar dados.** Não a afrouxe para fazer algo funcionar; destino externo novo é decisão do responsável pelo projeto. Script inline precisa do nonce.
 - **Analytics só depois do consentimento** (`src/components/consent`). Novo cookie, storage ou serviço externo entra também em [LGPD.md](./LGPD.md) e na política de privacidade (pt e en).
 - **O repositório é público.** Nunca commite segredo nem PDF real, inclusive em teste.
 

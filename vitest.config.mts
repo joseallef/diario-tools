@@ -15,7 +15,7 @@ export default defineConfig({
       // pelos testes e2e.
       include: [
         "src/config/site.ts",
-        "src/lib/consent.ts",
+        "src/lib/{consent,csp}.ts",
         "src/features/pdf-editor/store/**",
         "src/features/pdf-editor/utils/{flattenWidgets,organizePdf,pdfProcessing,savedSignature,signatureSpots,xray}.ts",
       ],

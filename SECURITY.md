@@ -15,8 +15,9 @@ A decisão técnica mais importante deste projeto foi realizar **todo o processa
 ## 2. Retenção e Armazenamento de Dados
 
 - **Armazenamento Volátil:** Os arquivos existem apenas enquanto a aba do navegador estiver aberta.
+- **Assinatura salva (opcional):** Se a pessoa marcar “Salvar neste aparelho”, a imagem da assinatura fica no `localStorage` do navegador dela até ser apagada. O PDF nunca é salvo.
 - **Sem Banco de Dados:** Não armazenamos logs de documentos, hashes, nomes de arquivos ou metadados de quem usou a ferramenta.
-- **Refresh/Fechamento:** Ao recarregar a página (`F5`) ou fechar a aba, todos os dados são instantaneamente descartados da memória RAM pelo "Garbage Collector" do navegador.
+- **Refresh/Fechamento:** Ao recarregar a página (`F5`) ou fechar a aba, o PDF e as edições são descartados da memória.
 
 ## 3. Limites e Proteção (Client-Side)
 
@@ -26,7 +27,17 @@ Para garantir a estabilidade do navegador do usuário e evitar travamentos:
 - **Validação de Tipo:** Apenas arquivos MIME `application/pdf` são aceitos.
 - **Proteção de Memória:** Implementamos clonagem de `ArrayBuffer` para evitar corrupção de memória durante o processo de assinatura.
 
-## 4. Conformidade (LGPD / GDPR)
+## 4. Content-Security-Policy
+
+O navegador recebe em cada página a lista do que ela pode carregar e para onde pode enviar dados ([`src/lib/csp.ts`](./src/lib/csp.ts)). O resto é barrado, mesmo que um pacote malicioso rode na página.
+
+- **Conexões e imagens:** só o próprio site e, se o Analytics estiver configurado, os domínios do Google.
+- **Scripts:** só os do próprio site, os inline com o nonce daquela visita e os do Google Tag Manager. Sem `eval`.
+- **Worker que lê o PDF e service worker:** política própria, sem nenhum destino externo.
+
+**O que ela não cobre:** a CSP não impede que um script leve a pessoa para outro endereço, nem o envio pelos domínios liberados do Google. Por isso continuam valendo a auditoria de dependências e o teste que confere que assinar um PDF não gera envio.
+
+## 5. Conformidade (LGPD / GDPR)
 
 O conteúdo do PDF **não** é enviado aos nossos servidores (local-first). Ainda assim, há tratamento de dados pessoais em **logs de acesso** e, quando habilitado, **Google Analytics 4** (cookies/identificadores).
 
@@ -35,7 +46,7 @@ O conteúdo do PDF **não** é enviado aos nossos servidores (local-first). Aind
 - **Vazamento do conteúdo do PDF via nossa infra:** risco arquitetural muito baixo, pois a infra não recebe o arquivo.
 - **Governança:** inventário, bases legais, canal do titular e features futuras (localStorage, Sentry, login, cloud) estão documentados em `LGPD.md`.
 
-## 5. Validade Jurídica (Disclaimer)
+## 6. Validade Jurídica (Disclaimer)
 
 Este software fornece uma **Assinatura Eletrônica Simples**.
 

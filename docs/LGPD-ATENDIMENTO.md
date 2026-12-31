@@ -10,12 +10,13 @@ Não substitui parecer jurídico.
 
 ## O que temos / não temos sob custódia
 
-| Pedido típico                             | Realidade no MVP                  | Ação                                                                                                       |
-| :---------------------------------------- | :-------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| Acesso / exclusão do **PDF** assinado     | Controlador **não** recebe o PDF  | Explicar local-first; não há cópia nossa para entregar/apagar                                              |
-| Logs de acesso (IP, UA, URL)              | Hospedagem (ex.: Vercel)          | Consultar retenção do provedor; avaliar exclusão/anonimização possível                                     |
-| Analytics (GA4)                           | Google, só se houve consentimento | Orientar revogação no site (Preferências de cookies); pedir exclusão ao Google se aplicável / parar coleta |
-| Preferência de tema / consent no aparelho | Só no navegador do titular        | Orientar limpar site data / alterar preferências no rodapé                                                 |
+| Pedido típico                             | Realidade no MVP                                                 | Ação                                                                                                       |
+| :---------------------------------------- | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| Acesso / exclusão do **PDF** assinado     | Controlador **não** recebe o PDF                                 | Explicar local-first; não há cópia nossa para entregar/apagar                                              |
+| Exclusão da **assinatura salva**          | Só no navegador da pessoa, se ela marcou “Salvar neste aparelho” | Orientar a usar “Apagar” na janela de assinatura; não temos cópia                                          |
+| Logs de acesso (IP, UA, URL)              | Hospedagem (ex.: Vercel)                                         | Consultar retenção do provedor; avaliar exclusão/anonimização possível                                     |
+| Analytics (GA4)                           | Google, só se houve consentimento                                | Orientar revogação no site (Preferências de cookies); pedir exclusão ao Google se aplicável / parar coleta |
+| Preferência de tema / consent no aparelho | Só no navegador do titular                                       | Orientar limpar site data / alterar preferências no rodapé                                                 |
 
 ## Fluxo sugerido
 
@@ -27,4 +28,4 @@ Não substitui parecer jurídico.
 
 ## Antes de features futuras
 
-Se entrar `localStorage` de assinatura, Sentry, login ou cloud: atualizar este playbook e `LGPD.md` **antes** do merge.
+Se entrar Sentry, login ou cloud: atualizar este playbook e `LGPD.md` **antes** do merge.

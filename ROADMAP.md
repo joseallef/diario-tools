@@ -18,9 +18,10 @@ Este roteiro foca em evolução incremental, priorizando estabilidade e feedback
 
 **Documento:** [`LGPD.md`](./LGPD.md) — inventário, gaps e backlog priorizado (P0–P2).
 
-- [ ] **P0:** Banner/CMP de cookies + GA só após consentimento.
-- [ ] **P0:** Contato de privacidade e direitos do titular na política.
-- [ ] **P1+:** Controles ao salvar assinatura em `localStorage`; checklist antes de Sentry/login/cloud.
+- [x] **P0:** Banner/CMP de cookies + GA só após consentimento.
+- [x] **P0:** Contato de privacidade e direitos do titular na política.
+- [x] **P1:** Controles ao salvar assinatura em `localStorage`; CSP.
+- [ ] **P1+:** Checklist antes de Sentry/login/cloud.
 
 ## 🛠️ Fase 2: Versão Estável (Polimento & UX) - _Curto Prazo_
 
