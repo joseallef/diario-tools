@@ -84,12 +84,22 @@ describe("pruneOldBuildFiles", () => {
   it.each([
     ["a internet cai", () => Promise.reject(new TypeError("offline"))],
     ["o servidor falha", () => new Response(null, { status: 503 })],
+    ["a hospedagem recusa por um momento", () => new Response(null, { status: 429 })],
+    ["a resposta é a própria cópia antiga", () => html(OLD)],
   ])("não apaga nada se %s ao atualizar a página", async (_, answer) => {
     server(answer);
     const { cache, has, text } = fakeCache(["/guias/x"]);
     await expect(pruneOldBuildFiles(cache, inUse)).rejects.toThrow();
     expect(await text("/guias/x")).toContain(OLD);
     expect(has(OLD)).toBe(true);
+  });
+
+  it("tira do cache a página que não existe mais", async () => {
+    server(() => new Response(null, { status: 404 }));
+    const { cache, has } = fakeCache(["/guias/x"]);
+    await pruneOldBuildFiles(cache, inUse);
+    expect(has("/guias/x")).toBe(false);
+    expect(has(OLD)).toBe(false);
   });
 
   it("não apaga nada sem internet", async () => {

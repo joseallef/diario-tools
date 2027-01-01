@@ -43,13 +43,18 @@ async function updateIfOutdated(cache: Cache, request: Request, gone: string[]):
   if (cached.headers.get("content-type")?.startsWith("text/html")) {
     const fresh = await fetch(request.url, { credentials: "omit", cache: "no-store" });
     if (fresh.ok && !fresh.redirected) {
-      const files = (await fresh.clone().text()).match(/\/_next\/static\/[^"'\\\s)?]+/g) ?? [];
+      const page = await fresh.clone().text();
+      // Still naming a missing file, it is no newer than ours (an older worker answering offline).
+      if (gone.some((name) => page.includes(name))) throw new Error(request.url);
+      const files = page.match(/\/_next\/static\/[^"'\\\s)?]+/g) ?? [];
       await Promise.all([...new Set(files)].map((file) => cache.add(file)));
       await cache.put(request.url, fresh);
       return;
     }
-    // A server in trouble is no reason to lose the page.
-    if (fresh.status >= 500) throw new Error(request.url);
+    // Only a page that moved or is gone is dropped: a passing refusal keeps everything as it is.
+    if (!fresh.redirected && fresh.status !== 404 && fresh.status !== 410) {
+      throw new Error(request.url);
+    }
   }
   // Moved or gone: without it, the service worker can redirect to the right language.
   await cache.delete(request, { ignoreVary: true });
