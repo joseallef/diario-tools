@@ -29,6 +29,18 @@ test("abre, assina e baixa sem internet", async ({ editor, page, context }) => {
   expect((await editor.download()).pages[0].images).toHaveLength(1);
 });
 
+test("o cache offline esquece os arquivos de versões antigas", async ({ editor, page }) => {
+  await editor.goto();
+  const old = "/_next/static/chunks/versao-antiga.js";
+  await page.evaluate(async (url) => {
+    await (await caches.open("diariotools-v1")).put(url, new Response("antigo"));
+  }, old);
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(async (url) => !!(await caches.match(url)), old))
+    .toBe(false);
+});
+
 test("ícones, SEO e páginas públicas respondem", async ({ request }) => {
   const paths = [
     "/icon",

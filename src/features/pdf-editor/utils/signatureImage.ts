@@ -1,5 +1,7 @@
 /** High-DPI + trim helpers for crisp signature PNGs. */
 
+import { clearPaper } from "./paperInk";
+
 const EXPORT_PIXEL_RATIO = () =>
   Math.max(
     2,
@@ -181,22 +183,7 @@ export async function removePaperBackground(file: File, maxSide = 1400): Promise
   bitmap.close();
 
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const { data } = image;
-  const luma = (i: number) => 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-  const histogram = new Array<number>(256).fill(0);
-  for (let i = 0; i < data.length; i += 4) histogram[Math.round(luma(i))]++;
-  // The paper is most of the photo: take a high percentile as its brightness.
-  let paper = 255;
-  for (let seen = 0; paper > 0; paper--) {
-    seen += histogram[paper];
-    if (seen >= data.length / 4 / 10) break;
-  }
-  const clear = paper * 0.8;
-  const solid = paper * 0.6;
-  for (let i = 0; i < data.length; i += 4) {
-    const ink = Math.min(1, Math.max(0, (clear - luma(i)) / Math.max(clear - solid, 1)));
-    data[i + 3] = Math.round(data[i + 3] * ink);
-  }
+  clearPaper(image.data, canvas.width, canvas.height);
   ctx.putImageData(image, 0, 0);
   return canvas.toDataURL("image/png");
 }

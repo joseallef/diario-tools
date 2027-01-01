@@ -17,6 +17,24 @@ for (const rotate of [0, 90, 180, 270]) {
   });
 }
 
+test("avisa antes de fechar a aba só enquanto há trabalho não baixado", async ({
+  editor,
+  page,
+}) => {
+  /** O navegador pergunta antes de sair quando a página cancela o `beforeunload`. */
+  const warns = () =>
+    page.evaluate(() => !window.dispatchEvent(new Event("beforeunload", { cancelable: true })));
+
+  await editor.goto();
+  await editor.open(await createPdf());
+  expect(await warns()).toBe(false);
+  await editor.createSignature();
+  await editor.place(0.5, 0.5);
+  expect(await warns()).toBe(true);
+  await editor.download();
+  await expect.poll(warns).toBe(false);
+});
+
 test("arrastar, redimensionar e girar saem no PDF como na tela", async ({ editor, page }) => {
   await editor.goto();
   await editor.open(await createPdf());

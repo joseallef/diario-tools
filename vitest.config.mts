@@ -15,9 +15,9 @@ export default defineConfig({
       // pelos testes e2e.
       include: [
         "src/config/site.ts",
-        "src/lib/consent.ts",
+        "src/lib/{consent,offlineCache}.ts",
         "src/features/pdf-editor/store/**",
-        "src/features/pdf-editor/utils/{flattenWidgets,organizePdf,pdfProcessing,savedSignature,signatureSpots,xray}.ts",
+        "src/features/pdf-editor/utils/{flattenWidgets,organizePdf,paperInk,pdfProcessing,savedSignature,signatureSpots,xray}.ts",
       ],
       // Piso logo abaixo do que a suíte cobre. Suba quando a cobertura subir; não baixe para passar.
       thresholds: { lines: 93, branches: 87, functions: 87 },
