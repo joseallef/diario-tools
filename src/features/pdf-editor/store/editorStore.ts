@@ -191,7 +191,10 @@ export function hasUnsavedWork(
 // Registered with the store, not a component: the work outlives navigation between pages.
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", (event) => {
-    if (hasUnsavedWork(useEditorStore.getState())) event.preventDefault();
+    if (!hasUnsavedWork(useEditorStore.getState())) return;
+    event.preventDefault();
+    // Older browsers only ask when this is set.
+    event.returnValue = true;
   });
 }
 
