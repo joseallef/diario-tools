@@ -179,13 +179,23 @@ export const useEditorStore = create<EditorState>((set) => ({
     }),
 }));
 
+/** By value: a tap rewrites an item without changing it. */
+function sameItems(a: Signature[], b: Signature[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, i) =>
+      (Object.keys(item) as (keyof Signature)[]).every((key) => item[key] === b[i][key])
+    )
+  );
+}
+
 /** Something was placed or reorganized since the last download. */
 export function hasUnsavedWork(
   state: Pick<EditorState, "fileBuffer" | "signatures" | "isReorganized" | "downloaded">
 ): boolean {
   const { fileBuffer, signatures, isReorganized, downloaded } = state;
   if (!fileBuffer || !(signatures.length > 0 || isReorganized)) return false;
-  return downloaded?.fileBuffer !== fileBuffer || downloaded.signatures !== signatures;
+  return downloaded?.fileBuffer !== fileBuffer || !sameItems(downloaded.signatures, signatures);
 }
 
 // Registered with the store, not a component: the work outlives navigation between pages.

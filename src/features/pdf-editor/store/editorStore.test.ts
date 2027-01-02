@@ -124,6 +124,18 @@ describe("trabalho não baixado", () => {
     expect(unsaved()).toBe(true);
   });
 
+  it("não volta quando um toque ou um desfazer deixa tudo como foi baixado", () => {
+    open();
+    useEditorStore.getState().addSignature(signature);
+    download();
+    const { x, y, width, height, rotation } = signature;
+    useEditorStore.getState().updateSignature("a", { x, y, width, height, rotation });
+    expect(unsaved()).toBe(false);
+    useEditorStore.getState().updateSignature("a", { rotation: 90 });
+    useEditorStore.getState().updateSignature("a", { rotation });
+    expect(unsaved()).toBe(false);
+  });
+
   it("vale para páginas reorganizadas e some ao fechar o documento", () => {
     open();
     useEditorStore.getState().replaceDocument(new ArrayBuffer(2), [], false);

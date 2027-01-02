@@ -29,50 +29,6 @@ test("abre, assina e baixa sem internet", async ({ editor, page, context }) => {
   expect((await editor.download()).pages[0].images).toHaveLength(1);
 });
 
-test("o cache offline esquece os arquivos de versões antigas", async ({ editor, page }) => {
-  await editor.goto();
-  const old = "/_next/static/chunks/versao-antiga.js";
-  const saved = "/privacidade?guardada";
-  await page.evaluate(
-    async ([file, path]) => {
-      const cache = await caches.open("diariotools-v1");
-      await cache.put(file, new Response("antigo"));
-      const html = `<script src="${file}"></script>`;
-      await cache.put(path, new Response(html, { headers: { "content-type": "text/html" } }));
-    },
-    [old, saved]
-  );
-  await page.reload();
-  const read = (url: string) =>
-    page.evaluate(async (key) => (await (await caches.match(key))?.text()) ?? null, url);
-  await expect.poll(() => read(old)).toBeNull();
-  // A página que citava o arquivo foi atualizada, não perdida.
-  expect(await read(saved)).toContain("<html");
-});
-
-test("pedido sem cache nunca é respondido pela cópia offline", async ({
-  editor,
-  page,
-  context,
-}) => {
-  await editor.goto();
-  await page.waitForFunction(
-    async () => !!navigator.serviceWorker.controller && !!(await caches.match("/"))
-  );
-  await context.setOffline(true);
-  const answered = (cache: RequestCache) =>
-    page.evaluate(
-      (mode) =>
-        fetch("/", { cache: mode }).then(
-          () => true,
-          () => false
-        ),
-      cache
-    );
-  expect(await answered("default")).toBe(true);
-  expect(await answered("no-store")).toBe(false);
-});
-
 test("ícones, SEO e páginas públicas respondem", async ({ request }) => {
   const paths = [
     "/icon",

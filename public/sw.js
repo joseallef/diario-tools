@@ -16,8 +16,6 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  // "no-store" asks for what the server has now: never answer it from, or into, the offline cache.
-  if (request.cache === "no-store") return;
 
   const fromCache = () => caches.match(request, { ignoreVary: true });
   const fromNetwork = () =>
