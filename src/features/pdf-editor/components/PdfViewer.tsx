@@ -352,6 +352,7 @@ export function PdfViewer() {
         }
       }
       downloadPdf(pdfBytes, hasSignatures ? `assinado_${file.name}` : file.name);
+      useEditorStore.getState().markDownloaded({ fileBuffer, signatures });
       toast.success(message);
     } catch {
       toast.error(t("toast.error"));

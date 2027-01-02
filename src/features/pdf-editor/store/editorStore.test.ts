@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { computeDefaultNormSize, fitToPage, useEditorStore, type Signature } from "./editorStore";
+import {
+  computeDefaultNormSize,
+  fitToPage,
+  hasUnsavedWork,
+  useEditorStore,
+  type Signature,
+} from "./editorStore";
 
 const PORTRAIT = { width: 600, height: 800 };
 const LANDSCAPE = { width: 800, height: 600 };
@@ -95,5 +101,46 @@ describe("computeDefaultNormSize", () => {
     expect((width * 600) / (height * 800)).toBeCloseTo(ratio);
     expect(width).toBeLessThanOrEqual(0.9);
     expect(height).toBeLessThanOrEqual(0.18);
+  });
+});
+
+describe("trabalho não baixado", () => {
+  const unsaved = () => hasUnsavedWork(useEditorStore.getState());
+  const open = () =>
+    useEditorStore.getState().setFile(new File([], "a.pdf"), new ArrayBuffer(1), false);
+  const download = () => {
+    const { fileBuffer, signatures, markDownloaded } = useEditorStore.getState();
+    markDownloaded({ fileBuffer: fileBuffer!, signatures });
+  };
+
+  it("só existe depois de posicionar algo, e acaba ao baixar", () => {
+    open();
+    expect(unsaved()).toBe(false);
+    useEditorStore.getState().addSignature(signature);
+    expect(unsaved()).toBe(true);
+    download();
+    expect(unsaved()).toBe(false);
+    useEditorStore.getState().updateSignature("a", { x: 0.5 });
+    expect(unsaved()).toBe(true);
+  });
+
+  it("não volta quando um toque ou um desfazer deixa tudo como foi baixado", () => {
+    open();
+    useEditorStore.getState().addSignature(signature);
+    download();
+    const { x, y, width, height, rotation } = signature;
+    useEditorStore.getState().updateSignature("a", { x, y, width, height, rotation });
+    expect(unsaved()).toBe(false);
+    useEditorStore.getState().updateSignature("a", { rotation: 90 });
+    useEditorStore.getState().updateSignature("a", { rotation });
+    expect(unsaved()).toBe(false);
+  });
+
+  it("vale para páginas reorganizadas e some ao fechar o documento", () => {
+    open();
+    useEditorStore.getState().replaceDocument(new ArrayBuffer(2), [], false);
+    expect(unsaved()).toBe(true);
+    useEditorStore.getState().reset();
+    expect(unsaved()).toBe(false);
   });
 });

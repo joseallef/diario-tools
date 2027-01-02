@@ -36,6 +36,11 @@ export interface Signature {
   rotation: number;
 }
 
+export interface DownloadedWork {
+  fileBuffer: ArrayBuffer;
+  signatures: Signature[];
+}
+
 interface EditorState {
   file: File | null;
   fileBuffer: ArrayBuffer | null;
@@ -50,7 +55,10 @@ interface EditorState {
   selectedSignatureId: string | null;
   /** Data URL waiting for click-to-place on the PDF */
   pendingSignature: PendingSignature | null;
+  /** What the last download contained; null before the first one */
+  downloaded: DownloadedWork | null;
 
+  markDownloaded: (work: DownloadedWork) => void;
   setFile: (file: File, buffer: ArrayBuffer, isDigitallySigned: boolean) => void;
   setNumPages: (num: number) => void;
   setCurrentPage: (page: number) => void;
@@ -85,7 +93,9 @@ export const useEditorStore = create<EditorState>((set) => ({
   signatures: [],
   selectedSignatureId: null,
   pendingSignature: null,
+  downloaded: null,
 
+  markDownloaded: (downloaded) => set({ downloaded }),
   setFile: (file, buffer, isDigitallySigned) => {
     set({
       file,
@@ -96,6 +106,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       selectedSignatureId: null,
       pendingSignature: null,
       currentPage: 1,
+      downloaded: null,
     });
   },
   setNumPages: (num) => set({ numPages: num }),
@@ -164,8 +175,38 @@ export const useEditorStore = create<EditorState>((set) => ({
       signatures: [],
       selectedSignatureId: null,
       pendingSignature: null,
+      downloaded: null,
     }),
 }));
+
+/** By value: a tap rewrites an item without changing it. */
+function sameItems(a: Signature[], b: Signature[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((item, i) =>
+      (Object.keys(item) as (keyof Signature)[]).every((key) => item[key] === b[i][key])
+    )
+  );
+}
+
+/** Something was placed or reorganized since the last download. */
+export function hasUnsavedWork(
+  state: Pick<EditorState, "fileBuffer" | "signatures" | "isReorganized" | "downloaded">
+): boolean {
+  const { fileBuffer, signatures, isReorganized, downloaded } = state;
+  if (!fileBuffer || !(signatures.length > 0 || isReorganized)) return false;
+  return downloaded?.fileBuffer !== fileBuffer || !sameItems(downloaded.signatures, signatures);
+}
+
+// Registered with the store, not a component: the work outlives navigation between pages.
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (event) => {
+    if (!hasUnsavedWork(useEditorStore.getState())) return;
+    event.preventDefault();
+    // Older browsers only ask when this is set.
+    event.returnValue = true;
+  });
+}
 
 /** Default signature width ≈ 28% of page width; height follows aspect ratio. */
 export function computeDefaultNormSize(
